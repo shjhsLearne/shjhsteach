@@ -3,110 +3,187 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>雲端共編數位書籤</title>
+  <title>115學年度三峽國中科技領域</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
   <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #d6effa; /* 截圖中的粉彩淺藍底色 */
+      overflow-x: hidden;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* 卡片微幅彈跳懸停效果 */
+    .link-card {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+    .link-card:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 8px 20px -4px rgba(13, 43, 82, 0.12);
+    }
+    .link-card:active {
+      transform: scale(0.99);
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="min-h-screen text-[#0d2b52] relative selection:bg-sky-200">
 
-  <!-- 密碼解鎖遮罩層（未驗證前阻擋瀏覽與連線） -->
-  <div id="lockScreen" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
-      <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl mx-auto mb-3">
-        <i class="fa-solid fa-shield-halved"></i>
+  <!-- ================= 背景裝飾插畫 (SVG) ================= -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 max-w-3xl mx-auto">
+    <!-- 左上角彩虹 -->
+    <svg class="absolute -top-6 -left-8 w-44 h-44 opacity-90" viewBox="0 0 200 200" fill="none">
+      <path d="M20 140 A 90 90 0 0 1 160 40" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/>
+      <path d="M32 148 A 76 76 0 0 1 152 54" stroke="#f59e0b" stroke-width="12" stroke-linecap="round"/>
+      <path d="M44 156 A 62 62 0 0 1 144 68" stroke="#10b981" stroke-width="12" stroke-linecap="round"/>
+      <path d="M56 164 A 48 48 0 0 1 136 82" stroke="#3b82f6" stroke-width="12" stroke-linecap="round"/>
+      <path d="M68 172 A 34 34 0 0 1 128 96" stroke="#a855f7" stroke-width="12" stroke-linecap="round"/>
+    </svg>
+
+    <!-- 右上角大眼愛心 -->
+    <svg class="absolute top-4 -right-2 w-28 h-28 rotate-12 opacity-90" viewBox="0 0 120 120" fill="none">
+      <path d="M60 100 C60 100 15 70 15 40 C15 24 28 14 42 14 C51 14 57 19 60 25 C63 19 69 14 78 14 C92 14 105 24 105 40 C105 70 60 100 60 100 Z" fill="#fb7185"/>
+      <ellipse cx="60" cy="48" rx="22" ry="13" fill="white" stroke="#0d2b52" stroke-width="2.5"/>
+      <circle cx="60" cy="48" r="8" fill="#16a34a"/>
+      <circle cx="60" cy="48" r="3.5" fill="#0d2b52"/>
+      <circle cx="63" cy="45" r="2" fill="white"/>
+    </svg>
+
+    <!-- 散落彩色紙屑與星星 -->
+    <div class="absolute top-6 left-1/3 w-3 h-7 bg-amber-300 rotate-45 rounded-sm"></div>
+    <div class="absolute top-16 left-1/4 w-6 h-2.5 bg-sky-400 -rotate-12 rounded-sm"></div>
+    <div class="absolute top-10 right-1/3 w-3 h-6 bg-emerald-400 rotate-12 rounded-sm"></div>
+    <div class="absolute top-28 right-1/4 w-6 h-2.5 bg-purple-400 -rotate-6 rounded-sm"></div>
+    <div class="absolute top-36 left-6 w-3 h-6 bg-pink-300 -rotate-45 rounded-sm"></div>
+    <i class="fa-solid fa-star text-amber-400 text-xl absolute top-28 left-3 -rotate-12"></i>
+    <i class="fa-solid fa-star text-purple-500 text-lg absolute top-4 right-1/3 rotate-12"></i>
+    <i class="fa-solid fa-star text-blue-600 text-xl absolute top-36 right-2 rotate-12"></i>
+  </div>
+
+  <!-- 右下角復古可愛粉紅筆電插畫 -->
+  <div class="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 pointer-events-none z-20 w-24 sm:w-32 drop-shadow-md">
+    <svg viewBox="0 0 160 140" fill="none">
+      <g transform="rotate(10 80 70)">
+        <!-- 螢幕外框 -->
+        <rect x="32" y="14" width="96" height="68" rx="10" fill="#f472b6" stroke="#1e293b" stroke-width="4"/>
+        <!-- 螢幕畫面 -->
+        <rect x="42" y="23" width="62" height="50" rx="5" fill="#fde047" stroke="#1e293b" stroke-width="3"/>
+        <!-- 側邊工具欄 -->
+        <rect x="109" y="23" width="10" height="50" rx="3" fill="#4ade80" stroke="#1e293b" stroke-width="2.5"/>
+        <!-- 可愛表情 -->
+        <circle cx="58" cy="43" r="3" fill="#1e293b"/>
+        <circle cx="88" cy="43" r="3" fill="#1e293b"/>
+        <path d="M67 49 Q73 44 79 49" stroke="#1e293b" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <ellipse cx="53" cy="49" rx="4" ry="2.5" fill="#fb7185"/>
+        <ellipse cx="93" cy="49" rx="4" ry="2.5" fill="#fb7185"/>
+        <!-- 鍵盤底座 -->
+        <path d="M24 82 L136 82 L148 112 C150 117 146 122 140 122 L20 122 C14 122 10 117 12 112 Z" fill="#f472b6" stroke="#1e293b" stroke-width="4"/>
+        <!-- 鍵盤按鍵區 -->
+        <rect x="34" y="88" width="92" height="16" rx="3" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
+        <!-- 觸控板 -->
+        <rect x="66" y="108" width="28" height="9" rx="2" fill="#fbcfe8" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ================= 密碼解鎖遮罩層 ================= -->
+  <div id="lockScreen" class="fixed inset-0 bg-[#0d2b52]/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-7 shadow-2xl text-center border-4 border-sky-200">
+      <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-amber-400 via-orange-500 to-red-500 text-white flex items-center justify-center text-3xl mx-auto mb-4 shadow-md">
+        <i class="fa-solid fa-robot"></i>
       </div>
-      <h2 class="text-xl font-bold text-slate-900">雲端共編書籤庫</h2>
-      <p class="text-sm text-slate-500 mt-1 mb-5">請輸入共編通行碼以解密並載入資料</p>
+      <h2 class="text-xl font-black text-[#0d2b52]">115學年度三峽國中科技領域</h2>
+      <p class="text-sm text-slate-500 mt-1 mb-5">請輸入共編通行碼以開啟資源書籤</p>
       
       <form onsubmit="unlockSystem(event)" class="space-y-3">
         <input type="password" id="unlockPassInput" required placeholder="請輸入通行碼" autofocus
-          class="w-full px-4 py-3 border border-slate-300 rounded-xl text-center text-lg tracking-widest focus:ring-2 focus:ring-indigo-500 outline-none">
-        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold rounded-xl shadow transition">
-          解鎖進入
+          class="w-full px-4 py-3 bg-slate-50 border-2 border-slate-200 rounded-2xl text-center text-lg tracking-widest focus:border-sky-500 focus:bg-white outline-none transition">
+        <button type="submit" class="w-full py-3.5 bg-[#0d2b52] hover:bg-sky-800 active:scale-95 text-white font-bold rounded-2xl shadow-md transition">
+          解鎖進入書籤庫
         </button>
       </form>
     </div>
   </div>
 
-  <!-- 頂部導覽列 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <!-- 標題區 -->
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xl shadow-sm">
-              <i class="fa-solid fa-bookmark"></i>
-            </div>
-            <div>
-              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">雲端共編書籤庫</h1>
-              <p class="text-xs text-slate-500">跨裝置同步・團隊協作資源中心</p>
-            </div>
-          </div>
-          <!-- 手機版功能按鈕 -->
-          <div class="flex items-center gap-1 sm:hidden">
-            <button onclick="fetchBookmarks()" title="重新整理" class="p-2.5 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100">
-              <i class="fa-solid fa-rotate-right text-lg" id="refreshIconMobile"></i>
-            </button>
-            <button onclick="logout()" title="鎖定離開" class="p-2.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-slate-100">
-              <i class="fa-solid fa-right-from-bracket text-lg"></i>
-            </button>
-          </div>
-        </div>
+  <!-- ================= 主要內容容器 (單欄置中) ================= -->
+  <div class="relative z-10 max-w-xl mx-auto px-4 pt-6 pb-28">
+    
+    <!-- 頂部左右圓形功能按鈕（還原截圖配置） -->
+    <div class="flex items-center justify-between mb-2">
+      <!-- 左上角：新增書籤按鈕 -->
+      <button onclick="openModal('add')" title="新增共編書籤"
+        class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-lg transition active:scale-90">
+        <i class="fa-solid fa-plus"></i>
+      </button>
 
-        <!-- 搜尋與操作按鈕 -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <div class="relative flex-1 sm:w-64 md:w-80">
-            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-            <input type="text" id="searchInput" oninput="renderBookmarks()" placeholder="搜尋標題、網址或備註..." 
-              class="w-full pl-10 pr-4 py-2.5 bg-slate-100 border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl text-base transition outline-none">
-          </div>
-          
-          <button onclick="fetchBookmarks()" title="重新同步資料" class="hidden sm:flex items-center justify-center w-11 h-11 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
-            <i class="fa-solid fa-rotate-right" id="refreshIconDesktop"></i>
-          </button>
+      <!-- 右上角：分享 / 重新同步 / 鎖定 -->
+      <div class="flex items-center gap-2">
+        <button onclick="fetchBookmarks()" title="重新同步雲端資料"
+          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
+          <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
+        </button>
+        <button onclick="copyShareUrl()" title="複製免密碼分享連結"
+          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
+          <i class="fa-solid fa-arrow-up-from-bracket"></i>
+        </button>
+        <button onclick="logout()" title="清除記憶並鎖定"
+          class="w-11 h-11 rounded-full bg-white/85 hover:bg-red-50 text-slate-500 hover:text-red-600 shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
+          <i class="fa-solid fa-lock"></i>
+        </button>
+      </div>
+    </div>
 
-          <button onclick="openModal('add')" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-medium px-4 py-2.5 rounded-xl shadow-sm transition whitespace-nowrap">
-            <i class="fa-solid fa-plus"></i>
-            <span>新增書籤</span>
-          </button>
-
-          <button onclick="logout()" title="清除記憶並鎖定" class="hidden sm:flex items-center justify-center w-11 h-11 text-slate-400 hover:text-red-600 bg-slate-100 hover:bg-red-50 rounded-xl transition">
-            <i class="fa-solid fa-right-from-bracket"></i>
-          </button>
+    <!-- 中央圓形徽章 Logo + 網頁大標題 -->
+    <header class="text-center mt-2 mb-6">
+      <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-b from-amber-300 via-orange-500 to-red-600 p-1.5 shadow-lg mb-4 flex items-center justify-center relative">
+        <div class="w-full h-full rounded-full bg-amber-50 flex flex-col items-center justify-center border-2 border-amber-300 overflow-hidden">
+          <!-- 預設科技領域可愛徽章，可替換為 <img src="你的Logo網址" class="w-full h-full object-cover"> -->
+          <i class="fa-solid fa-robot text-3xl text-orange-600 mb-0.5"></i>
+          <span class="text-[11px] font-black tracking-tighter text-emerald-700 bg-emerald-100 px-1.5 rounded-full">ShjhsTech</span>
         </div>
       </div>
 
-      <!-- 分類標籤橫向捲動列 -->
-      <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-4 pb-1"></div>
+      <h1 class="text-2xl sm:text-[26px] font-black text-[#0d2b52] tracking-wide drop-shadow-sm">
+        115學年度三峽國中科技領域
+      </h1>
+
+      <!-- 精簡搜尋與分類膠囊列 -->
+      <div class="mt-4 flex flex-col items-center gap-2.5">
+        <div class="relative w-full max-w-xs">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input type="text" id="searchInput" oninput="renderBookmarks()" placeholder="快速搜尋資源名稱..." 
+            class="w-full pl-9 pr-4 py-1.5 bg-white/80 focus:bg-white rounded-full text-sm text-[#0d2b52] placeholder-slate-400 shadow-sm outline-none focus:ring-2 focus:ring-sky-400 transition">
+        </div>
+        <div id="categoryBar" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar w-full py-1 px-1"></div>
+      </div>
+    </header>
+
+    <!-- 載入中狀態 -->
+    <div id="loadingState" class="hidden flex-col items-center justify-center py-12 text-[#0d2b52]/70">
+      <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2"></i>
+      <p class="text-sm font-bold">正在同步最新書籤...</p>
     </div>
-  </header>
 
-  <!-- 主要內容區 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <div id="loadingState" class="hidden flex-col items-center justify-center py-20 text-slate-400">
-      <i class="fa-solid fa-circle-notch fa-spin text-4xl text-indigo-500 mb-3"></i>
-      <p class="text-base font-medium">正在從雲端同步最新書籤...</p>
+    <!-- 空資料狀態 -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-[#0d2b52]/70 text-center bg-white/60 rounded-2xl p-6">
+      <p class="text-base font-bold">目前還沒有書籤資料</p>
+      <p class="text-xs mt-1">點擊左上角的「＋」按鈕，新增第一個科技領域資源吧！</p>
     </div>
 
-    <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-slate-400 text-center">
-      <i class="fa-regular fa-folder-open text-5xl mb-3 text-slate-300"></i>
-      <p class="text-lg font-medium text-slate-600">目前沒有符合條件的書籤</p>
-      <p class="text-sm mt-1">試試看切換分類，或點擊右上角「新增書籤」來建立第一筆資料！</p>
-    </div>
+    <!-- ================= Linktree 風格長條書籤清單 ================= -->
+    <main id="bookmarkList" class="space-y-3.5">
+      <!-- 由 JS 動態產生長條卡片 -->
+    </main>
 
-    <div id="bookmarkGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
-  </main>
+  </div>
 
-  <!-- 新增 / 編輯 Modal 彈窗 -->
+  <!-- ================= 新增 / 編輯 Modal 彈窗 ================= -->
   <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl transform transition-all max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <h2 id="modalTitle" class="text-xl font-bold text-slate-900">新增共編書籤</h2>
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 id="modalTitle" class="text-lg font-black text-[#0d2b52]">新增共編書籤</h2>
         <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
@@ -117,55 +194,57 @@
         <input type="hidden" id="bookmarkId" value="">
 
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">網站網址 (URL) <span class="text-red-500">*</span></label>
-          <input type="url" id="inputUrl" required placeholder="https://example.com"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+          <label class="block text-sm font-bold text-slate-700 mb-1">網站網址 (URL) <span class="text-red-500">*</span></label>
+          <input type="url" id="inputUrl" required placeholder="https://..."
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
 
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">網站名稱 <span class="text-red-500">*</span></label>
-          <input type="text" id="inputTitle" required placeholder="例如：常用教學資源網"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+          <label class="block text-sm font-bold text-slate-700 mb-1">按鈕顯示標題 <span class="text-red-500">*</span></label>
+          <input type="text" id="inputTitle" required placeholder="例如：扶助評量系統(學生畫面)"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">分類標籤</label>
-            <input type="text" id="inputCategory" list="categorySuggestions" placeholder="選擇或自訂分類" value="常用工具"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+            <label class="block text-sm font-bold text-slate-700 mb-1">分類標籤</label>
+            <input type="text" id="inputCategory" list="categorySuggestions" placeholder="選擇或輸入" value="常用資源"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
             <datalist id="categorySuggestions">
-              <option value="常用工具">
-              <option value="教學資源">
-              <option value="行政表單">
-              <option value="AI 應用">
-              <option value="影音素材">
+              <option value="常用資源">
+              <option value="扶助評量">
+              <option value="研習與公開授課">
+              <option value="教學工具">
             </datalist>
           </div>
           <div>
-            <label class="block text-sm font-semibold text-slate-700 mb-1">建立者 / 暱稱</label>
-            <input type="text" id="inputAuthor" placeholder="你的名字"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+            <label class="block text-sm font-bold text-slate-700 mb-1">建立者</label>
+            <input type="text" id="inputAuthor" placeholder="老師姓名"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
           </div>
         </div>
 
         <div>
-          <label class="block text-sm font-semibold text-slate-700 mb-1">簡短說明 / 備註</label>
-          <textarea id="inputDesc" rows="2" placeholder="補充說明這個網站的用途..."
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base"></textarea>
+          <label class="block text-sm font-bold text-slate-700 mb-1">備註說明（選填）</label>
+          <input type="text" id="inputDesc" placeholder="簡短補充說明..."
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-medium transition">取消</button>
-          <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium shadow-sm transition flex items-center gap-2">
-            <span>儲存書籤</span>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
+          <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2">
+            <span>儲存按鈕</span>
           </button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- 點擊外部關閉三點選單的透明遮罩 -->
+  <div id="menuBackdrop" onclick="closeAllMenus()" class="fixed inset-0 z-20 hidden"></div>
+
   <script>
-    // 佔位符：由 GitHub Actions 部署時自動從 Secrets 加密填入，請勿手動修改
+    // 由 GitHub Actions 部署時自動從 Secrets 加密注入，請勿手動修改
     const ENCRYPTED_API = "__ENCRYPTED_API_PLACEHOLDER__";
 
     let API_URL = '';
@@ -173,7 +252,6 @@
     let allBookmarks = [];
     let currentCategory = '全部';
 
-    // 使用通行碼解密出真正的 GAS API 網址
     function decryptUrl(cipherText, password) {
       try {
         if (!cipherText || cipherText.includes('PLACEHOLDER')) return null;
@@ -187,7 +265,6 @@
       }
     }
 
-    // 網頁載入時檢查：1. 網址是否有 #密碼  2. 瀏覽器是否已記憶通行碼
     document.addEventListener('DOMContentLoaded', () => {
       if (localStorage.getItem('bm_author')) {
         document.getElementById('inputAuthor').value = localStorage.getItem('bm_author');
@@ -208,7 +285,7 @@
       e.preventDefault();
       const pass = document.getElementById('unlockPassInput').value.trim();
       if (!tryUnlock(pass)) {
-        alert('通行碼錯誤，無法連線！');
+        alert('通行碼錯誤，無法解密連線！');
         document.getElementById('unlockPassInput').value = '';
       }
     }
@@ -233,18 +310,24 @@
       }
     }
 
-    // 從 GAS 讀取所有書籤
+    function copyShareUrl() {
+      const shareUrl = `${window.location.origin}${window.location.pathname}#${encodeURIComponent(SESSION_PASSCODE)}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        alert('已複製「免輸入密碼專屬連結」！\n可直接貼到 LINE 群組分享給同仁共編與瀏覽。');
+      }).catch(() => {
+        prompt('請複製以下專屬連結分享：', shareUrl);
+      });
+    }
+
     async function fetchBookmarks() {
       const loading = document.getElementById('loadingState');
-      const iconMobile = document.getElementById('refreshIconMobile');
-      const iconDesktop = document.getElementById('refreshIconDesktop');
+      const icon = document.getElementById('refreshIcon');
       
       if (allBookmarks.length === 0) {
         loading.classList.remove('hidden');
         loading.classList.add('flex');
       }
-      iconMobile?.classList.add('fa-spin');
-      iconDesktop?.classList.add('fa-spin');
+      icon?.classList.add('fa-spin');
 
       try {
         const res = await fetch(API_URL);
@@ -258,27 +341,30 @@
         }
       } catch (err) {
         console.error(err);
-        alert('無法連線至雲端資料庫，請確認網路狀態或 GAS 部署設定。');
+        alert('無法連線至雲端資料庫，請檢查網路狀態。');
       } finally {
         loading.classList.add('hidden');
         loading.classList.remove('flex');
-        iconMobile?.classList.remove('fa-spin');
-        iconDesktop?.classList.remove('fa-spin');
+        icon?.classList.remove('fa-spin');
       }
     }
 
     function renderCategories() {
       const categories = ['全部', ...new Set(allBookmarks.map(b => b.category).filter(Boolean))];
       const container = document.getElementById('categoryBar');
+      if (categories.length <= 2) {
+        container.innerHTML = ''; // 只有單一分類時隱藏標籤列，保持畫面最簡潔
+        return;
+      }
       
       container.innerHTML = categories.map(cat => {
         const isActive = cat === currentCategory;
         const activeClass = isActive 
-          ? 'bg-indigo-600 text-white shadow-sm' 
-          : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+          ? 'bg-[#0d2b52] text-white shadow-sm' 
+          : 'bg-white/75 text-[#0d2b52] hover:bg-white';
         return `
           <button onclick="selectCategory('${escapeHtml(cat)}')" 
-            class="px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${activeClass}">
+            class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition ${activeClass}">
             ${escapeHtml(cat)}
           </button>
         `;
@@ -291,9 +377,10 @@
       renderBookmarks();
     }
 
+    // 渲染截圖風格的置中白色長條卡片
     function renderBookmarks() {
       const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
-      const grid = document.getElementById('bookmarkGrid');
+      const list = document.getElementById('bookmarkList');
       const emptyState = document.getElementById('emptyState');
 
       const filtered = allBookmarks.filter(item => {
@@ -301,13 +388,12 @@
         const matchKw = !keyword || 
           item.title.toLowerCase().includes(keyword) || 
           item.url.toLowerCase().includes(keyword) || 
-          item.description.toLowerCase().includes(keyword) ||
-          item.author.toLowerCase().includes(keyword);
+          item.description.toLowerCase().includes(keyword);
         return matchCat && matchKw;
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = '';
+        list.innerHTML = '';
         emptyState.classList.remove('hidden');
         emptyState.classList.add('flex');
         return;
@@ -316,62 +402,83 @@
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
 
-      grid.innerHTML = filtered.map(item => {
+      list.innerHTML = filtered.map(item => {
         const domain = getDomain(item.url);
         const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+        const safeId = escapeHtml(item.id);
         
         return `
-          <div class="group bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition flex flex-col justify-between p-5">
-            <div>
-              <div class="flex items-start justify-between gap-3">
-                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 flex-1 min-w-0 group/link">
-                  <img src="${faviconUrl}" alt="" onerror="this.src='https://via.placeholder.com/32?text=WEB'" 
-                    class="w-9 h-9 rounded-lg bg-slate-50 p-1 border border-slate-100 shrink-0 object-contain">
-                  <div class="min-w-0">
-                    <h3 class="font-bold text-slate-900 text-base sm:text-lg truncate group-hover/link:text-indigo-600 transition">
-                      ${escapeHtml(item.title)}
-                    </h3>
-                    <p class="text-xs text-slate-400 truncate">${escapeHtml(domain)}</p>
-                  </div>
-                </a>
+          <div class="relative">
+            <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4 relative">
+              
+              <!-- 左側網站縮圖（保持左右對稱寬度 w-10） -->
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
+                <img src="${faviconUrl}" alt="" onerror="this.style.display='none'" class="w-7 h-7 object-contain">
+              </a>
 
-                <div class="flex items-center gap-1 sm:opacity-40 sm:group-hover:opacity-100 transition shrink-0">
-                  <button onclick='openModal("edit", ${JSON.stringify(item).replace(/'/g, "&#39;")})' title="編輯" 
-                    class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
-                    <i class="fa-solid fa-pen-to-square"></i>
-                  </button>
-                  <button onclick="deleteBookmark('${escapeHtml(item.id)}', '${escapeHtml(item.title)}')" title="刪除" 
-                    class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
-                    <i class="fa-solid fa-trash-can"></i>
-                  </button>
+              <!-- 中央置中標題與副標 -->
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
+                <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words">
+                  ${escapeHtml(item.title)}
                 </div>
-              </div>
+                ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
+              </a>
 
-              <p class="text-sm text-slate-600 mt-3 line-clamp-2 min-h-[2.5rem]">
-                ${item.description ? escapeHtml(item.description) : '<span class="text-slate-300 italic">無額外說明</span>'}
-              </p>
+              <!-- 右側三點操作按鈕（對應截圖右側 ⋮） -->
+              <button onclick="toggleCardMenu(event, '${safeId}')" title="更多操作"
+                class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition">
+                <i class="fa-solid fa-ellipsis-vertical"></i>
+              </button>
             </div>
 
-            <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100 text-xs text-slate-500">
-              <span class="bg-slate-100 text-slate-700 font-medium px-2.5 py-1 rounded-md">
-                ${escapeHtml(item.category)}
-              </span>
-              <div class="flex items-center gap-2">
-                <span><i class="fa-regular fa-user mr-1"></i>${escapeHtml(item.author)}</span>
-              </div>
+            <!-- 三點展開下拉選單（編輯 / 刪除 / 複製連結） -->
+            <div id="menu-${safeId}" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-30 text-sm font-bold text-slate-700">
+              <button onclick="copySingleLink('${escapeHtml(item.url)}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
+                <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
+              </button>
+              <button onclick='openModal("edit", ${JSON.stringify(item).replace(/'/g, "&#39;")})' class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
+                <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
+              </button>
+              <button onclick="deleteBookmark('${safeId}', '${escapeHtml(item.title)}')" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
+                <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
+              </button>
             </div>
           </div>
         `;
       }).join('');
     }
 
+    function toggleCardMenu(e, id) {
+      e.stopPropagation();
+      const target = document.getElementById(`menu-${id}`);
+      const isHidden = target.classList.contains('hidden');
+      closeAllMenus();
+      if (isHidden) {
+        target.classList.remove('hidden');
+        document.getElementById('menuBackdrop').classList.remove('hidden');
+      }
+    }
+
+    function closeAllMenus() {
+      document.querySelectorAll('.card-menu').forEach(el => el.classList.add('hidden'));
+      document.getElementById('menuBackdrop').classList.add('hidden');
+    }
+
+    function copySingleLink(url) {
+      closeAllMenus();
+      navigator.clipboard.writeText(url).then(() => {
+        alert('已複製該網站連結！');
+      });
+    }
+
     function openModal(mode, item = null) {
+      closeAllMenus();
       const modal = document.getElementById('bookmarkModal');
       const titleEl = document.getElementById('modalTitle');
       document.getElementById('formAction').value = mode;
 
       if (mode === 'edit' && item) {
-        titleEl.textContent = '編輯共編書籤';
+        titleEl.textContent = '編輯書籤按鈕';
         document.getElementById('bookmarkId').value = item.id;
         document.getElementById('inputUrl').value = item.url;
         document.getElementById('inputTitle').value = item.title;
@@ -379,7 +486,7 @@
         document.getElementById('inputDesc').value = item.description;
         document.getElementById('inputAuthor').value = item.author;
       } else {
-        titleEl.textContent = '新增共編書籤';
+        titleEl.textContent = '新增書籤按鈕';
         document.getElementById('bookmarkId').value = '';
         document.getElementById('inputUrl').value = '';
         document.getElementById('inputTitle').value = '';
@@ -401,19 +508,19 @@
       const btn = document.getElementById('submitBtn');
       const originalHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 處理中...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 儲存中...';
 
-      const author = document.getElementById('inputAuthor').value.trim() || '匿名';
+      const author = document.getElementById('inputAuthor').value.trim() || '科技領域';
 
       const payload = {
         action: document.getElementById('formAction').value,
         id: document.getElementById('bookmarkId').value,
         url: document.getElementById('inputUrl').value.trim(),
         title: document.getElementById('inputTitle').value.trim(),
-        category: document.getElementById('inputCategory').value.trim() || '常用工具',
+        category: document.getElementById('inputCategory').value.trim() || '常用資源',
         description: document.getElementById('inputDesc').value.trim(),
         author: author,
-        passcode: SESSION_PASSCODE // 自動帶入解鎖時的通行碼
+        passcode: SESSION_PASSCODE
       };
 
       try {
@@ -433,7 +540,7 @@
         }
       } catch (err) {
         console.error(err);
-        alert('儲存發生錯誤，請檢查網路或 GAS 部署狀態。');
+        alert('儲存發生錯誤，請檢查網路狀態。');
       } finally {
         btn.disabled = false;
         btn.innerHTML = originalHtml;
@@ -441,6 +548,7 @@
     }
 
     async function deleteBookmark(id, title) {
+      closeAllMenus();
       if (!confirm(`確定要刪除「${title}」嗎？`)) return;
 
       try {
