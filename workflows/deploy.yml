@@ -1,0 +1,52 @@
+name: Encrypt and Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: # 允許手動觸發重新部署
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    steps:
+      - name: 1. 取得程式碼
+        uses: actions/checkout@v4
+
+      - name: 2. 從 Secrets 讀取並加密 API 網址
+        env:
+          API_URL: ${{ secrets.GAS_API_URL }}
+          PASSCODE: ${{ secrets.EDIT_PASSCODE }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const url = (process.env.API_URL || "").trim();
+            const pass = (process.env.PASSCODE || "").trim();
+            
+            if (!url || !pass) {
+              console.error("❌ 錯誤：請確認已在 GitHub Secrets 設定 GAS_API_URL 與 EDIT_PASSCODE！");
+              process.exit(1);
+            }
+
+            const encoded = Array.from(url).map((ch, i) => 
+              String.fromCharCode(ch.charCodeAt(0) ^ pass.charCodeAt(i % pass.length))
+            ).join("");
+            const cipher = Buffer.from(encodeURIComponent(encoded)).toString("base64");
+            
+            let html = fs.readFileSync("index.html", "utf8");
+            html = html.replace("__ENCRYPTED_API_PLACEHOLDER__", cipher);
+            fs.writeFileSync("index.html", html);
+            console.log("✅ API 網址加密注入完成！");
+          '
+
+      - name: 3. 打包網頁檔案
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: 4. 發布至 GitHub Pages
+        uses: actions/deploy-pages@v4
