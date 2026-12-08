@@ -23,21 +23,24 @@ jobs:
                -L "https://api.github.com/repos/${{ github.repository }}/contents/index.html?ref=main" \
                -o index.html
 
-      - name: 2. 從 Secrets 注入 API 網址
+      - name: 2. 從 Secrets 注入 API 網址與 reCAPTCHA 金鑰
         env:
           API_URL: ${{ secrets.GAS_API_URL }}
+          SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
         run: |
           node -e '
             const fs = require("fs");
             const url = (process.env.API_URL || "").trim();
-            if (!url) {
-              console.error("❌ 錯誤：請確認已在 GitHub Secrets 設定 GAS_API_URL！");
+            const siteKey = (process.env.SITE_KEY || "").trim();
+            if (!url || !siteKey) {
+              console.error("❌ 錯誤：請確認已在 GitHub Secrets 設定 GAS_API_URL 與 RECAPTCHA_SITE_KEY！");
               process.exit(1);
             }
             let html = fs.readFileSync("index.html", "utf8");
             html = html.replace("__GAS_API_URL_PLACEHOLDER__", url);
+            html = html.replace("__RECAPTCHA_SITE_KEY_PLACEHOLDER__", siteKey);
             fs.writeFileSync("index.html", html);
-            console.log("✅ API 網址注入完成！");
+            console.log("✅ 設定注入完成！");
           '
 
       - name: 3. 打包網頁檔案
