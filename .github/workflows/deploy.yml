@@ -14,13 +14,14 @@ jobs:
       id-token: write
 
     steps:
-      - name: 0. 等待 GitHub 伺服器同步
-        run: sleep 15
-
-      - name: 1. 取得程式碼
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: 1. 取得 index.html（繞過 SHA-256 checkout 限制）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -H "Authorization: Bearer $GH_TOKEN" \
+               -H "Accept: application/vnd.github.v3.raw" \
+               -L "https://api.github.com/repos/${{ github.repository }}/contents/index.html?ref=main" \
+               -o index.html
 
       - name: 2. 從 Secrets 讀取並加密 API 網址
         env:
@@ -43,6 +44,10 @@ jobs:
             const cipher = Buffer.from(encodeURIComponent(encoded)).toString("base64");
             
             let html = fs.readFileSync("index.html", "utf8");
+            if (!html.includes("__ENCRYPTED_API_PLACEHOLDER__")) {
+              console.error("❌ 錯誤：無法正確讀取 index.html 內容，請確認檔案是否存在於 main 分支！");
+              process.exit(1);
+            }
             html = html.replace("__ENCRYPTED_API_PLACEHOLDER__", cipher);
             fs.writeFileSync("index.html", html);
             console.log("✅ API 網址加密注入完成！");
