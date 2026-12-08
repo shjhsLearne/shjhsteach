@@ -3,7 +3,7 @@ name: Encrypt and Deploy to GitHub Pages
 on:
   push:
     branches: [ main ]
-  workflow_dispatch: # 允許手動觸發重新部署
+  workflow_dispatch:
 
 jobs:
   deploy:
@@ -14,8 +14,13 @@ jobs:
       id-token: write
 
     steps:
+      - name: 0. 等待 GitHub 伺服器同步
+        run: sleep 15
+
       - name: 1. 取得程式碼
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: 2. 從 Secrets 讀取並加密 API 網址
         env:
