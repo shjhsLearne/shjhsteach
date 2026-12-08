@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>雲端共編數位書籤</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 密碼解鎖遮罩層（未驗證前阻擋瀏覽與連線） -->
+  <div id="lockScreen" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl mx-auto mb-3">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <h2 class="text-xl font-bold text-slate-900">雲端共編書籤庫</h2>
+      <p class="text-sm text-slate-500 mt-1 mb-5">請輸入共編通行碼以解密並載入資料</p>
+      
+      <form onsubmit="unlockSystem(event)" class="space-y-3">
+        <input type="password" id="unlockPassInput" required placeholder="請輸入通行碼" autofocus
+          class="w-full px-4 py-3 border border-slate-300 rounded-xl text-center text-lg tracking-widest focus:ring-2 focus:ring-indigo-500 outline-none">
+        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold rounded-xl shadow transition">
+          解鎖進入
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <!-- 標題區 -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xl shadow-sm">
+              <i class="fa-solid fa-bookmark"></i>
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">雲端共編書籤庫</h1>
+              <p class="text-xs text-slate-500">跨裝置同步・團隊協作資源中心</p>
+            </div>
+          </div>
+          <!-- 手機版功能按鈕 -->
+          <div class="flex items-center gap-1 sm:hidden">
+            <button onclick="fetchBookmarks()" title="重新整理" class="p-2.5 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100">
+              <i class="fa-solid fa-rotate-right text-lg" id="refreshIconMobile"></i>
+            </button>
+            <button onclick="logout()" title="鎖定離開" class="p-2.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-slate-100">
+              <i class="fa-solid fa-right-from-bracket text-lg"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 搜尋與操作按鈕 -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="relative flex-1 sm:w-64 md:w-80">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input type="text" id="searchInput" oninput="renderBookmarks()" placeholder="搜尋標題、網址或備註..." 
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-100 border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl text-base transition outline-none">
+          </div>
+          
+          <button onclick="fetchBookmarks()" title="重新同步資料" class="hidden sm:flex items-center justify-center w-11 h-11 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+            <i class="fa-solid fa-rotate-right" id="refreshIconDesktop"></i>
+          </button>
+
+          <button onclick="openModal('add')" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-medium px-4 py-2.5 rounded-xl shadow-sm transition whitespace-nowrap">
+            <i class="fa-solid fa-plus"></i>
+            <span>新增書籤</span>
+          </button>
+
+          <button onclick="logout()" title="清除記憶並鎖定" class="hidden sm:flex items-center justify-center w-11 h-11 text-slate-400 hover:text-red-600 bg-slate-100 hover:bg-red-50 rounded-xl transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 分類標籤橫向捲動列 -->
+      <div id="categoryBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-4 pb-1"></div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div id="loadingState" class="hidden flex-col items-center justify-center py-20 text-slate-400">
+      <i class="fa-solid fa-circle-notch fa-spin text-4xl text-indigo-500 mb-3"></i>
+      <p class="text-base font-medium">正在從雲端同步最新書籤...</p>
+    </div>
+
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-slate-400 text-center">
+      <i class="fa-regular fa-folder-open text-5xl mb-3 text-slate-300"></i>
+      <p class="text-lg font-medium text-slate-600">目前沒有符合條件的書籤</p>
+      <p class="text-sm mt-1">試試看切換分類，或點擊右上角「新增書籤」來建立第一筆資料！</p>
+    </div>
+
+    <div id="bookmarkGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"></div>
+  </main>
+
+  <!-- 新增 / 編輯 Modal 彈窗 -->
+  <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl transform transition-all max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <h2 id="modalTitle" class="text-xl font-bold text-slate-900">新增共編書籤</h2>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form id="bookmarkForm" onsubmit="handleFormSubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="formAction" value="add">
+        <input type="hidden" id="bookmarkId" value="">
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">網站網址 (URL) <span class="text-red-500">*</span></label>
+          <input type="url" id="inputUrl" required placeholder="https://example.com"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">網站名稱 <span class="text-red-500">*</span></label>
+          <input type="text" id="inputTitle" required placeholder="例如：常用教學資源網"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">分類標籤</label>
+            <input type="text" id="inputCategory" list="categorySuggestions" placeholder="選擇或自訂分類" value="常用工具"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+            <datalist id="categorySuggestions">
+              <option value="常用工具">
+              <option value="教學資源">
+              <option value="行政表單">
+              <option value="AI 應用">
+              <option value="影音素材">
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">建立者 / 暱稱</label>
+            <input type="text" id="inputAuthor" placeholder="你的名字"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">簡短說明 / 備註</label>
+          <textarea id="inputDesc" rows="2" placeholder="補充說明這個網站的用途..."
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none text-base"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-medium transition">取消</button>
+          <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium shadow-sm transition flex items-center gap-2">
+            <span>儲存書籤</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 佔位符：由 GitHub Actions 部署時自動從 Secrets 加密填入，請勿手動修改
+    const ENCRYPTED_API = "__ENCRYPTED_API_PLACEHOLDER__";
+
+    let API_URL = '';
+    let SESSION_PASSCODE = '';
+    let allBookmarks = [];
+    let currentCategory = '全部';
+
+    // 使用通行碼解密出真正的 GAS API 網址
+    function decryptUrl(cipherText, password) {
+      try {
+        if (!cipherText || cipherText.includes('PLACEHOLDER')) return null;
+        const decoded = decodeURIComponent(atob(cipherText));
+        const url = Array.from(decoded).map((ch, i) => 
+          String.fromCharCode(ch.charCodeAt(0) ^ password.charCodeAt(i % password.length))
+        ).join('');
+        return url.startsWith('https://script.google.com/') ? url : null;
+      } catch {
+        return null;
+      }
+    }
+
+    // 網頁載入時檢查：1. 網址是否有 #密碼  2. 瀏覽器是否已記憶通行碼
+    document.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('bm_author')) {
+        document.getElementById('inputAuthor').value = localStorage.getItem('bm_author');
+      }
+
+      const hashPass = decodeURIComponent(window.location.hash.replace('#', '')).trim();
+      const savedPass = localStorage.getItem('bm_passcode');
+      const targetPass = hashPass || savedPass;
+
+      if (targetPass && tryUnlock(targetPass)) {
+        if (hashPass) {
+          history.replaceState(null, null, ' ');
+        }
+      }
+    });
+
+    function unlockSystem(e) {
+      e.preventDefault();
+      const pass = document.getElementById('unlockPassInput').value.trim();
+      if (!tryUnlock(pass)) {
+        alert('通行碼錯誤，無法連線！');
+        document.getElementById('unlockPassInput').value = '';
+      }
+    }
+
+    function tryUnlock(pass) {
+      const decrypted = decryptUrl(ENCRYPTED_API, pass);
+      if (decrypted) {
+        API_URL = decrypted;
+        SESSION_PASSCODE = pass;
+        localStorage.setItem('bm_passcode', pass);
+        document.getElementById('lockScreen').classList.add('hidden');
+        fetchBookmarks();
+        return true;
+      }
+      return false;
+    }
+
+    function logout() {
+      if (confirm('確定要清除本機通行碼記憶並鎖定畫面嗎？')) {
+        localStorage.removeItem('bm_passcode');
+        location.reload();
+      }
+    }
+
+    // 從 GAS 讀取所有書籤
+    async function fetchBookmarks() {
+      const loading = document.getElementById('loadingState');
+      const iconMobile = document.getElementById('refreshIconMobile');
+      const iconDesktop = document.getElementById('refreshIconDesktop');
+      
+      if (allBookmarks.length === 0) {
+        loading.classList.remove('hidden');
+        loading.classList.add('flex');
+      }
+      iconMobile?.classList.add('fa-spin');
+      iconDesktop?.classList.add('fa-spin');
+
+      try {
+        const res = await fetch(API_URL);
+        const result = await res.json();
+        if (result.status === 'success') {
+          allBookmarks = result.data;
+          renderCategories();
+          renderBookmarks();
+        } else {
+          alert('讀取失敗：' + result.message);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('無法連線至雲端資料庫，請確認網路狀態或 GAS 部署設定。');
+      } finally {
+        loading.classList.add('hidden');
+        loading.classList.remove('flex');
+        iconMobile?.classList.remove('fa-spin');
+        iconDesktop?.classList.remove('fa-spin');
+      }
+    }
+
+    function renderCategories() {
+      const categories = ['全部', ...new Set(allBookmarks.map(b => b.category).filter(Boolean))];
+      const container = document.getElementById('categoryBar');
+      
+      container.innerHTML = categories.map(cat => {
+        const isActive = cat === currentCategory;
+        const activeClass = isActive 
+          ? 'bg-indigo-600 text-white shadow-sm' 
+          : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+        return `
+          <button onclick="selectCategory('${escapeHtml(cat)}')" 
+            class="px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition ${activeClass}">
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      currentCategory = cat;
+      renderCategories();
+      renderBookmarks();
+    }
+
+    function renderBookmarks() {
+      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+      const grid = document.getElementById('bookmarkGrid');
+      const emptyState = document.getElementById('emptyState');
+
+      const filtered = allBookmarks.filter(item => {
+        const matchCat = currentCategory === '全部' || item.category === currentCategory;
+        const matchKw = !keyword || 
+          item.title.toLowerCase().includes(keyword) || 
+          item.url.toLowerCase().includes(keyword) || 
+          item.description.toLowerCase().includes(keyword) ||
+          item.author.toLowerCase().includes(keyword);
+        return matchCat && matchKw;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      grid.innerHTML = filtered.map(item => {
+        const domain = getDomain(item.url);
+        const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+        
+        return `
+          <div class="group bg-white rounded-2xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition flex flex-col justify-between p-5">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 flex-1 min-w-0 group/link">
+                  <img src="${faviconUrl}" alt="" onerror="this.src='https://via.placeholder.com/32?text=WEB'" 
+                    class="w-9 h-9 rounded-lg bg-slate-50 p-1 border border-slate-100 shrink-0 object-contain">
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-slate-900 text-base sm:text-lg truncate group-hover/link:text-indigo-600 transition">
+                      ${escapeHtml(item.title)}
+                    </h3>
+                    <p class="text-xs text-slate-400 truncate">${escapeHtml(domain)}</p>
+                  </div>
+                </a>
+
+                <div class="flex items-center gap-1 sm:opacity-40 sm:group-hover:opacity-100 transition shrink-0">
+                  <button onclick='openModal("edit", ${JSON.stringify(item).replace(/'/g, "&#39;")})' title="編輯" 
+                    class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </button>
+                  <button onclick="deleteBookmark('${escapeHtml(item.id)}', '${escapeHtml(item.title)}')" title="刪除" 
+                    class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-sm text-slate-600 mt-3 line-clamp-2 min-h-[2.5rem]">
+                ${item.description ? escapeHtml(item.description) : '<span class="text-slate-300 italic">無額外說明</span>'}
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100 text-xs text-slate-500">
+              <span class="bg-slate-100 text-slate-700 font-medium px-2.5 py-1 rounded-md">
+                ${escapeHtml(item.category)}
+              </span>
+              <div class="flex items-center gap-2">
+                <span><i class="fa-regular fa-user mr-1"></i>${escapeHtml(item.author)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openModal(mode, item = null) {
+      const modal = document.getElementById('bookmarkModal');
+      const titleEl = document.getElementById('modalTitle');
+      document.getElementById('formAction').value = mode;
+
+      if (mode === 'edit' && item) {
+        titleEl.textContent = '編輯共編書籤';
+        document.getElementById('bookmarkId').value = item.id;
+        document.getElementById('inputUrl').value = item.url;
+        document.getElementById('inputTitle').value = item.title;
+        document.getElementById('inputCategory').value = item.category;
+        document.getElementById('inputDesc').value = item.description;
+        document.getElementById('inputAuthor').value = item.author;
+      } else {
+        titleEl.textContent = '新增共編書籤';
+        document.getElementById('bookmarkId').value = '';
+        document.getElementById('inputUrl').value = '';
+        document.getElementById('inputTitle').value = '';
+        document.getElementById('inputDesc').value = '';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('bookmarkModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 處理中...';
+
+      const author = document.getElementById('inputAuthor').value.trim() || '匿名';
+
+      const payload = {
+        action: document.getElementById('formAction').value,
+        id: document.getElementById('bookmarkId').value,
+        url: document.getElementById('inputUrl').value.trim(),
+        title: document.getElementById('inputTitle').value.trim(),
+        category: document.getElementById('inputCategory').value.trim() || '常用工具',
+        description: document.getElementById('inputDesc').value.trim(),
+        author: author,
+        passcode: SESSION_PASSCODE // 自動帶入解鎖時的通行碼
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if (result.status === 'success') {
+          localStorage.setItem('bm_author', author);
+          closeModal();
+          await fetchBookmarks();
+        } else {
+          alert(result.message);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('儲存發生錯誤，請檢查網路或 GAS 部署狀態。');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    async function deleteBookmark(id, title) {
+      if (!confirm(`確定要刪除「${title}」嗎？`)) return;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', id: id, passcode: SESSION_PASSCODE })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          await fetchBookmarks();
+        } else {
+          alert(result.message);
+        }
+      } catch (err) {
+        alert('刪除失敗，請稍後再試。');
+      }
+    }
+
+    function getDomain(url) {
+      try {
+        return new URL(url).hostname;
+      } catch {
+        return url;
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
