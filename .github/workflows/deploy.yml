@@ -14,7 +14,7 @@ jobs:
       id-token: write
 
     steps:
-      - name: 1. 取得 index.html
+      - name: 1. Fetch index.html
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -23,7 +23,7 @@ jobs:
                -L "https://api.github.com/repos/${{ github.repository }}/contents/index.html?ref=main" \
                -o index.html
 
-      - name: 2. 從 Secrets 注入 API 網址與 reCAPTCHA 金鑰
+      - name: 2. Inject Secrets
         env:
           API_URL: ${{ secrets.GAS_API_URL }}
           SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
@@ -33,20 +33,19 @@ jobs:
             const url = (process.env.API_URL || "").trim();
             const siteKey = (process.env.SITE_KEY || "").trim();
             if (!url || !siteKey) {
-              console.error("❌ 錯誤：請確認已在 GitHub Secrets 設定 GAS_API_URL 與 RECAPTCHA_SITE_KEY！");
+              console.error("Missing GAS_API_URL or RECAPTCHA_SITE_KEY in Secrets.");
               process.exit(1);
             }
             let html = fs.readFileSync("index.html", "utf8");
             html = html.replace("__GAS_API_URL_PLACEHOLDER__", url);
             html = html.replace("__RECAPTCHA_SITE_KEY_PLACEHOLDER__", siteKey);
             fs.writeFileSync("index.html", html);
-            console.log("✅ 設定注入完成！");
           '
 
-      - name: 3. 打包網頁檔案
+      - name: 3. Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: '.'
 
-      - name: 4. 發布至 GitHub Pages
+      - name: 4. Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
