@@ -1,4 +1,4 @@
-name: Encrypt and Deploy to GitHub Pages
+name: Deploy Linktree Bookmarks to GitHub Pages
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
       id-token: write
 
     steps:
-      - name: 1. 取得 index.html（繞過 SHA-256 checkout 限制）
+      - name: 1. 取得 index.html
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -23,34 +23,21 @@ jobs:
                -L "https://api.github.com/repos/${{ github.repository }}/contents/index.html?ref=main" \
                -o index.html
 
-      - name: 2. 從 Secrets 讀取並加密 API 網址
+      - name: 2. 從 Secrets 注入 API 網址
         env:
           API_URL: ${{ secrets.GAS_API_URL }}
-          PASSCODE: ${{ secrets.EDIT_PASSCODE }}
         run: |
           node -e '
             const fs = require("fs");
             const url = (process.env.API_URL || "").trim();
-            const pass = (process.env.PASSCODE || "").trim();
-            
-            if (!url || !pass) {
-              console.error("❌ 錯誤：請確認已在 GitHub Secrets 設定 GAS_API_URL 與 EDIT_PASSCODE！");
+            if (!url) {
+              console.error("❌ 錯誤：請確認已在 GitHub Secrets 設定 GAS_API_URL！");
               process.exit(1);
             }
-
-            const encoded = Array.from(url).map((ch, i) => 
-              String.fromCharCode(ch.charCodeAt(0) ^ pass.charCodeAt(i % pass.length))
-            ).join("");
-            const cipher = Buffer.from(encodeURIComponent(encoded)).toString("base64");
-            
             let html = fs.readFileSync("index.html", "utf8");
-            if (!html.includes("__ENCRYPTED_API_PLACEHOLDER__")) {
-              console.error("❌ 錯誤：無法正確讀取 index.html 內容，請確認檔案是否存在於 main 分支！");
-              process.exit(1);
-            }
-            html = html.replace("__ENCRYPTED_API_PLACEHOLDER__", cipher);
+            html = html.replace("__GAS_API_URL_PLACEHOLDER__", url);
             fs.writeFileSync("index.html", html);
-            console.log("✅ API 網址加密注入完成！");
+            console.log("✅ API 網址注入完成！");
           '
 
       - name: 3. 打包網頁檔案
