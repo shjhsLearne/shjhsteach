@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <!-- 載入 Google reCAPTCHA v2 API -->
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
   <style>
     body {
       font-family: 'Noto Sans TC', sans-serif;
@@ -77,26 +79,45 @@
     </svg>
   </div>
 
-  <!-- ================= 主要內容容器 (免登入直接瀏覽) ================= -->
+  <!-- ================= 主要內容容器 ================= -->
   <div class="relative z-10 max-w-xl mx-auto px-4 pt-6 pb-28">
     
-    <!-- 頂部左右圓形功能按鈕 -->
+    <!-- 頂部左右功能按鈕列 -->
     <div class="flex items-center justify-between mb-2">
-      <!-- 左上角：新增共編書籤 -->
-      <button onclick="openModal('add')" title="新增共編書籤"
-        class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-lg transition active:scale-90">
-        <i class="fa-solid fa-plus"></i>
-      </button>
+      <!-- 左上角：未登入顯示「登入」膠囊鈕；已登入顯示「＋ 新增書籤」 -->
+      <div id="leftActionArea">
+        <button onclick="openLoginModal()" id="loginBtn"
+          class="h-11 px-4 rounded-full bg-white/90 hover:bg-white text-[#0d2b52] font-bold text-sm shadow-sm backdrop-blur-sm flex items-center gap-2 transition active:scale-95">
+          <i class="fa-solid fa-right-to-bracket text-sky-600"></i>
+          <span>登入</span>
+        </button>
 
-      <!-- 右上角：重新同步 / 分享網頁 -->
+        <button onclick="openBookmarkModal('add')" id="addBtn"
+          class="hidden h-11 px-4 rounded-full bg-[#0d2b52] hover:bg-sky-800 text-white font-bold text-sm shadow-md flex items-center gap-2 transition active:scale-95">
+          <i class="fa-solid fa-plus"></i>
+          <span>新增書籤</span>
+        </button>
+      </div>
+
+      <!-- 右上角：已登入者顯示名稱 + 重新同步 / 分享 / 登出 -->
       <div class="flex items-center gap-2">
+        <span id="userBadge" class="hidden text-xs font-bold bg-white/85 text-[#0d2b52] px-3 py-1.5 rounded-full shadow-sm">
+          <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span id="userDisplayName"></span>
+        </span>
+
         <button onclick="fetchBookmarks()" title="重新同步雲端試算表"
           class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
           <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
         </button>
+
         <button onclick="copyShareUrl()" title="複製網頁網址分享"
           class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
           <i class="fa-solid fa-arrow-up-from-bracket"></i>
+        </button>
+
+        <button onclick="logout()" id="logoutBtn" title="登出管理模式"
+          class="hidden w-11 h-11 rounded-full bg-white/85 hover:bg-red-50 text-slate-500 hover:text-red-600 shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
+          <i class="fa-solid fa-right-from-bracket"></i>
         </button>
       </div>
     </div>
@@ -134,7 +155,7 @@
     <!-- 空資料狀態 -->
     <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-[#0d2b52]/70 text-center bg-white/60 rounded-2xl p-6">
       <p class="text-base font-bold">目前還沒有書籤資料</p>
-      <p class="text-xs mt-1">點擊左上角「＋」或在 Google 試算表中新增資料即可顯示！</p>
+      <p class="text-xs mt-1">請登入後新增，或直接在 Google 試算表中建立資料即可顯示！</p>
     </div>
 
     <!-- ================= Linktree 風格長條書籤清單 ================= -->
@@ -142,17 +163,55 @@
 
   </div>
 
-  <!-- ================= 新增 / 編輯 Modal 彈窗 (在此輸入共編通行碼) ================= -->
-  <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+  <!-- ================= 管理者登入 Modal 彈窗 (含 reCAPTCHA) ================= -->
+  <div id="loginModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 id="modalTitle" class="text-lg font-black text-[#0d2b52]">新增共編書籤</h2>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-user-shield text-sky-600 mr-1.5"></i>共編帳號登入</h2>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 p-1">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
 
-      <form id="bookmarkForm" onsubmit="handleFormSubmit(event)" class="space-y-4 mt-4">
+      <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">帳號</label>
+          <input type="text" id="loginUsername" required placeholder="請輸入管理帳號"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">密碼</label>
+          <input type="password" id="loginPassword" required placeholder="請輸入管理密碼"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+        </div>
+
+        <!-- Google reCAPTCHA 核取方塊 -->
+        <div class="flex justify-center pt-1">
+          <div class="g-recaptcha" data-sitekey="__RECAPTCHA_SITE_KEY_PLACEHOLDER__"></div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeLoginModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
+          <button type="submit" id="loginSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2">
+            <span>確認登入</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 新增 / 編輯書籤 Modal 彈窗 (已登入才可開啟，無通行碼欄位) ================= -->
+  <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 id="modalTitle" class="text-lg font-black text-[#0d2b52]">新增書籤按鈕</h2>
+        <button onclick="closeBookmarkModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form id="bookmarkForm" onsubmit="handleBookmarkSubmit(event)" class="space-y-4 mt-4">
         <input type="hidden" id="formAction" value="add">
         <input type="hidden" id="bookmarkId" value="">
 
@@ -182,7 +241,7 @@
           </div>
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">建立者</label>
-            <input type="text" id="inputAuthor" placeholder="老師姓名"
+            <input type="text" id="inputAuthor" placeholder="自動帶入帳號名稱"
               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
           </div>
         </div>
@@ -193,18 +252,8 @@
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
 
-        <!-- 共編通行碼驗證區 -->
-        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
-          <label class="block text-sm font-bold text-amber-900 mb-1">
-            <i class="fa-solid fa-key mr-1"></i> 共編通行碼 <span class="text-red-500">*</span>
-          </label>
-          <input type="password" id="inputPasscode" required placeholder="請輸入管理密碼以寫入試算表"
-            class="w-full px-3.5 py-2 bg-white border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
-          <p class="text-[11px] text-amber-700 mt-1">一般瀏覽無需密碼；儲存成功後本機將自動記住通行碼。</p>
-        </div>
-
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
+          <button type="button" onclick="closeBookmarkModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
           <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2">
             <span>儲存按鈕</span>
           </button>
@@ -216,22 +265,114 @@
   <div id="menuBackdrop" onclick="closeAllMenus()" class="fixed inset-0 z-20 hidden"></div>
 
   <script>
-    // 由 GitHub Actions 自動注入 GAS_API_URL，請勿手動修改
+    // 由 GitHub Actions 自動注入，請勿手動修改
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
 
     let allBookmarks = [];
     let currentCategory = '全部';
+    let authUser = null; // 儲存已登入的 { username, password, name }
 
-    // 網頁一打開直接載入資料，完全免登入！
     document.addEventListener('DOMContentLoaded', () => {
-      if (localStorage.getItem('bm_author')) {
-        document.getElementById('inputAuthor').value = localStorage.getItem('bm_author');
+      // 檢查瀏覽器是否已有登入紀錄
+      const savedAuth = sessionStorage.getItem('shjhs_bm_auth') || localStorage.getItem('shjhs_bm_auth');
+      if (savedAuth) {
+        try {
+          authUser = JSON.parse(savedAuth);
+        } catch {}
       }
-      if (localStorage.getItem('bm_passcode')) {
-        document.getElementById('inputPasscode').value = localStorage.getItem('bm_passcode');
-      }
+      updateAuthUI();
       fetchBookmarks();
     });
+
+    // 依據登入狀態切換畫面元素
+    function updateAuthUI() {
+      const isLoggedIn = !!(authUser && authUser.username && authUser.password);
+      document.getElementById('loginBtn').classList.toggle('hidden', isLoggedIn);
+      document.getElementById('addBtn').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('logoutBtn').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('userBadge').classList.toggle('hidden', !isLoggedIn);
+      
+      if (isLoggedIn) {
+        document.getElementById('userDisplayName').textContent = authUser.name || authUser.username;
+      }
+      // 重新渲染卡片（決定是否顯示右側 ⋮ 編輯選單）
+      if (allBookmarks.length > 0) {
+        renderBookmarks();
+      }
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginModal').classList.remove('hidden');
+      document.getElementById('loginModal').classList.add('flex');
+      document.getElementById('loginUsername').focus();
+    }
+
+    function closeLoginModal() {
+      document.getElementById('loginModal').classList.add('hidden');
+      document.getElementById('loginModal').classList.remove('flex');
+    }
+
+    // 處理帳號密碼與 reCAPTCHA 登入
+    async function handleLogin(e) {
+      e.preventDefault();
+      const recaptchaToken = typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '';
+      if (!recaptchaToken) {
+        alert('請先勾選「我不是機器人」驗證框！');
+        return;
+      }
+
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      const btn = document.getElementById('loginSubmitBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'login',
+            username: username,
+            password: password,
+            recaptchaToken: recaptchaToken
+          })
+        });
+        const result = await res.json();
+
+        if (result.status === 'success') {
+          authUser = {
+            username: result.user.username,
+            password: password,
+            name: result.user.name
+          };
+          localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
+          document.getElementById('loginPassword').value = '';
+          if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+          closeLoginModal();
+          updateAuthUI();
+        } else {
+          if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+          alert(result.message);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('登入連線失敗，請檢查網路或 GAS 部署版本是否已更新。');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    function logout() {
+      if (confirm('確定要登出管理模式嗎？')) {
+        authUser = null;
+        localStorage.removeItem('shjhs_bm_auth');
+        sessionStorage.removeItem('shjhs_bm_auth');
+        updateAuthUI();
+      }
+    }
 
     function copyShareUrl() {
       const shareUrl = `${window.location.origin}${window.location.pathname}`;
@@ -304,6 +445,7 @@
       const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const list = document.getElementById('bookmarkList');
       const emptyState = document.getElementById('emptyState');
+      const isLoggedIn = !!(authUser && authUser.username);
 
       const filtered = allBookmarks.filter(item => {
         const matchCat = currentCategory === '全部' || item.category === currentCategory;
@@ -329,16 +471,35 @@
         const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
         const safeId = escapeHtml(item.id);
         
+        // 已登入才顯示右側 ⋮ 操作按鈕；未登入則放一個隱形占位區塊保持標題絕對置中
+        const rightActionHtml = isLoggedIn ? `
+          <button onclick="toggleCardMenu(event, '${safeId}')" title="編輯或刪除"
+            class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition">
+            <i class="fa-solid fa-ellipsis-vertical"></i>
+          </button>
+        ` : `<div class="w-10 h-10 shrink-0"></div>`;
+
+        const dropdownMenuHtml = isLoggedIn ? `
+          <div id="menu-${safeId}" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-30 text-sm font-bold text-slate-700">
+            <button onclick="copySingleLink('${escapeHtml(item.url)}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
+              <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
+            </button>
+            <button onclick='openBookmarkModal("edit", ${JSON.stringify(item).replace(/'/g, "&#39;")})' class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
+              <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
+            </button>
+            <button onclick="deleteBookmark('${safeId}', '${escapeHtml(item.title)}')" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
+              <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
+            </button>
+          </div>
+        ` : '';
+
         return `
           <div class="relative">
             <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4 relative">
-              
-              <!-- 左側網站縮圖 -->
               <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
                 <img src="${faviconUrl}" alt="" onerror="this.style.display='none'" class="w-7 h-7 object-contain">
               </a>
 
-              <!-- 中央置中標題與副標 -->
               <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
                 <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words">
                   ${escapeHtml(item.title)}
@@ -346,25 +507,9 @@
                 ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
               </a>
 
-              <!-- 右側三點操作按鈕 -->
-              <button onclick="toggleCardMenu(event, '${safeId}')" title="更多操作"
-                class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition">
-                <i class="fa-solid fa-ellipsis-vertical"></i>
-              </button>
+              ${rightActionHtml}
             </div>
-
-            <!-- 三點展開下拉選單 -->
-            <div id="menu-${safeId}" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-30 text-sm font-bold text-slate-700">
-              <button onclick="copySingleLink('${escapeHtml(item.url)}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
-                <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
-              </button>
-              <button onclick='openModal("edit", ${JSON.stringify(item).replace(/'/g, "&#39;")})' class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
-                <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
-              </button>
-              <button onclick="deleteBookmark('${safeId}', '${escapeHtml(item.title)}')" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
-                <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
-              </button>
-            </div>
+            ${dropdownMenuHtml}
           </div>
         `;
       }).join('');
@@ -373,6 +518,7 @@
     function toggleCardMenu(e, id) {
       e.stopPropagation();
       const target = document.getElementById(`menu-${id}`);
+      if (!target) return;
       const isHidden = target.classList.contains('hidden');
       closeAllMenus();
       if (isHidden) {
@@ -393,7 +539,11 @@
       });
     }
 
-    function openModal(mode, item = null) {
+    function openBookmarkModal(mode, item = null) {
+      if (!authUser) {
+        openLoginModal();
+        return;
+      }
       closeAllMenus();
       const modal = document.getElementById('bookmarkModal');
       const titleEl = document.getElementById('modalTitle');
@@ -413,27 +563,27 @@
         document.getElementById('inputUrl').value = '';
         document.getElementById('inputTitle').value = '';
         document.getElementById('inputDesc').value = '';
+        document.getElementById('inputAuthor').value = authUser.name || '';
       }
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
-    function closeModal() {
+    function closeBookmarkModal() {
       const modal = document.getElementById('bookmarkModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
-    async function handleFormSubmit(e) {
+    async function handleBookmarkSubmit(e) {
       e.preventDefault();
+      if (!authUser) return;
+
       const btn = document.getElementById('submitBtn');
       const originalHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 儲存中...';
-
-      const author = document.getElementById('inputAuthor').value.trim() || '科技領域';
-      const passcode = document.getElementById('inputPasscode').value.trim();
 
       const payload = {
         action: document.getElementById('formAction').value,
@@ -442,8 +592,9 @@
         title: document.getElementById('inputTitle').value.trim(),
         category: document.getElementById('inputCategory').value.trim() || '常用資源',
         description: document.getElementById('inputDesc').value.trim(),
-        author: author,
-        passcode: passcode
+        author: document.getElementById('inputAuthor').value.trim() || authUser.name,
+        username: authUser.username,
+        password: authUser.password
       };
 
       try {
@@ -455,13 +606,16 @@
         const result = await res.json();
 
         if (result.status === 'success') {
-          localStorage.setItem('bm_author', author);
-          localStorage.setItem('bm_passcode', passcode);
-          closeModal();
+          closeBookmarkModal();
           await fetchBookmarks();
         } else {
-          localStorage.removeItem('bm_passcode');
           alert(result.message);
+          if (result.message.includes('重新登入')) {
+            authUser = null;
+            localStorage.removeItem('shjhs_bm_auth');
+            updateAuthUI();
+            closeBookmarkModal();
+          }
         }
       } catch (err) {
         console.error(err);
@@ -473,27 +627,25 @@
     }
 
     async function deleteBookmark(id, title) {
+      if (!authUser) return;
       closeAllMenus();
-      let passcode = localStorage.getItem('bm_passcode');
-      if (!passcode) {
-        passcode = prompt(`確定要刪除「${title}」嗎？\n請輸入共編通行碼以確認刪除：`);
-        if (!passcode) return;
-      } else {
-        if (!confirm(`確定要刪除「${title}」嗎？`)) return;
-      }
+      if (!confirm(`確定要刪除「${title}」嗎？`)) return;
 
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'delete', id: id, passcode: passcode })
+          body: JSON.stringify({ 
+            action: 'delete', 
+            id: id, 
+            username: authUser.username, 
+            password: authUser.password 
+          })
         });
         const result = await res.json();
         if (result.status === 'success') {
-          localStorage.setItem('bm_passcode', passcode);
           await fetchBookmarks();
         } else {
-          localStorage.removeItem('bm_passcode');
           alert(result.message);
         }
       } catch (err) {
