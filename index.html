@@ -148,6 +148,35 @@
     <main id="bookmarkList" class="space-y-3.5"></main>
   </div>
 
+  <div id="unlockModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-lock text-amber-500 mr-2"></i>受保護的書籤</h2>
+        <button onclick="closeUnlockModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form id="unlockForm" onsubmit="handleUnlockSubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="unlockBookmarkId" value="">
+        <div>
+          <p id="unlockTargetTitle" class="text-sm font-bold text-[#0d2b52] bg-sky-50 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label class="block text-sm font-bold text-slate-700 mb-1">請輸入存取密碼</label>
+          <input type="password" id="unlockPasswordInput" required placeholder="輸入密碼後自動開啟連結"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeUnlockModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
+          <button type="submit" id="unlockSubmitBtn" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow transition flex items-center gap-2">
+            <i class="fa-solid fa-unlock-keyhole"></i>
+            <span>解鎖並前往</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="loginModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -228,6 +257,12 @@
             <input type="text" id="inputAuthor" placeholder="自動帶入帳號名稱"
               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
           </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">存取密碼（選填，留空則公開）</label>
+          <input type="text" id="inputBookmarkPassword" placeholder="設定密碼後需輸入才能開啟"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
         </div>
 
         <div>
@@ -435,7 +470,7 @@
         const matchCat = currentCategory === '全部' || item.category === currentCategory;
         const matchKw = !keyword || 
           item.title.toLowerCase().includes(keyword) || 
-          item.url.toLowerCase().includes(keyword) || 
+          (item.url && item.url.toLowerCase().includes(keyword)) || 
           item.description.toLowerCase().includes(keyword);
         return matchCat && matchKw;
       });
@@ -451,10 +486,38 @@
       emptyState.classList.remove('flex');
 
       list.innerHTML = filtered.map(item => {
-        const domain = getDomain(item.url);
-        const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
         const safeId = escapeHtml(item.id);
+        const isLocked = item.isProtected === true;
+        const domain = isLocked ? '' : getDomain(item.url);
+        const faviconUrl = isLocked ? '' : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
         
+        const leftIconHtml = isLocked ? `
+          <button type="button" onclick="openUnlockModal('${safeId}', '${escapeHtml(item.title)}')" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500">
+            <i class="fa-solid fa-lock text-lg"></i>
+          </button>
+        ` : `
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
+            <img src="${faviconUrl}" alt="" onerror="this.style.display='none'" class="w-7 h-7 object-contain">
+          </a>
+        `;
+
+        const centerTitleHtml = isLocked ? `
+          <button type="button" onclick="openUnlockModal('${safeId}', '${escapeHtml(item.title)}')" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
+            <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words flex items-center justify-center gap-1.5">
+              <span>${escapeHtml(item.title)}</span>
+              <span class="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-bold shrink-0">需密碼</span>
+            </div>
+            ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
+          </button>
+        ` : `
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
+            <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words">
+              ${escapeHtml(item.title)}
+            </div>
+            ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
+          </a>
+        `;
+
         const rightActionHtml = isLoggedIn ? `
           <button onclick="toggleCardMenu(event, '${safeId}')" title="編輯或刪除"
             class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition">
@@ -462,11 +525,15 @@
           </button>
         ` : `<div class="w-10 h-10 shrink-0"></div>`;
 
+        const copyOptionHtml = !isLocked ? `
+          <button onclick="copySingleLink('${escapeHtml(item.url)}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
+            <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
+          </button>
+        ` : '';
+
         const dropdownMenuHtml = isLoggedIn ? `
           <div id="menu-${safeId}" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-30 text-sm font-bold text-slate-700">
-            <button onclick="copySingleLink('${escapeHtml(item.url)}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
-              <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
-            </button>
+            ${copyOptionHtml}
             <button onclick='openBookmarkModal("edit", ${JSON.stringify(item).replace(/'/g, "&#39;")})' class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
               <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
             </button>
@@ -479,23 +546,72 @@
         return `
           <div class="relative">
             <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4 relative">
-              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
-                <img src="${faviconUrl}" alt="" onerror="this.style.display='none'" class="w-7 h-7 object-contain">
-              </a>
-
-              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
-                <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words">
-                  ${escapeHtml(item.title)}
-                </div>
-                ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
-              </a>
-
+              ${leftIconHtml}
+              ${centerTitleHtml}
               ${rightActionHtml}
             </div>
             ${dropdownMenuHtml}
           </div>
         `;
       }).join('');
+    }
+
+    function openUnlockModal(id, title) {
+      document.getElementById('unlockBookmarkId').value = id;
+      document.getElementById('unlockTargetTitle').textContent = title;
+      document.getElementById('unlockPasswordInput').value = '';
+      document.getElementById('unlockModal').classList.remove('hidden');
+      document.getElementById('unlockModal').classList.add('flex');
+      document.getElementById('unlockPasswordInput').focus();
+    }
+
+    function closeUnlockModal() {
+      document.getElementById('unlockModal').classList.add('hidden');
+      document.getElementById('unlockModal').classList.remove('flex');
+    }
+
+    async function handleUnlockSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('unlockBookmarkId').value;
+      const password = document.getElementById('unlockPasswordInput').value.trim();
+      const btn = document.getElementById('unlockSubmitBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
+
+      const newWin = window.open('', '_blank');
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'unlock',
+            id: id,
+            password: password
+          })
+        });
+        const result = await res.json();
+
+        if (result.status === 'success' && result.url) {
+          closeUnlockModal();
+          if (newWin) {
+            newWin.location.href = result.url;
+          } else {
+            window.location.href = result.url;
+          }
+        } else {
+          if (newWin) newWin.close();
+          alert(result.message || '密碼錯誤');
+          document.getElementById('unlockPasswordInput').select();
+        }
+      } catch (err) {
+        if (newWin) newWin.close();
+        alert('驗證連線失敗，請檢查網路狀態。');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
     }
 
     function toggleCardMenu(e, id) {
@@ -522,7 +638,7 @@
       });
     }
 
-    function openBookmarkModal(mode, item = null) {
+    async function openBookmarkModal(mode, item = null) {
       if (!authUser) {
         openLoginModal();
         return;
@@ -535,11 +651,37 @@
       if (mode === 'edit' && item) {
         titleEl.textContent = '編輯書籤按鈕';
         document.getElementById('bookmarkId').value = item.id;
-        document.getElementById('inputUrl').value = item.url;
+        document.getElementById('inputUrl').value = item.url || '';
         document.getElementById('inputTitle').value = item.title;
         document.getElementById('inputCategory').value = item.category;
         document.getElementById('inputDesc').value = item.description;
         document.getElementById('inputAuthor').value = item.author;
+        document.getElementById('inputBookmarkPassword').value = '';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        if (item.isProtected) {
+          document.getElementById('inputUrl').placeholder = '載入加密網址中...';
+          document.getElementById('inputBookmarkPassword').placeholder = '載入原密碼中...';
+          try {
+            const res = await fetch(API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'getSecretDetail',
+                id: item.id,
+                username: authUser.username,
+                password: authUser.password
+              })
+            });
+            const secretRes = await res.json();
+            if (secretRes.status === 'success') {
+              document.getElementById('inputUrl').value = secretRes.url;
+              document.getElementById('inputBookmarkPassword').value = secretRes.password;
+            }
+          } catch {}
+        }
       } else {
         titleEl.textContent = '新增書籤按鈕';
         document.getElementById('bookmarkId').value = '';
@@ -547,10 +689,10 @@
         document.getElementById('inputTitle').value = '';
         document.getElementById('inputDesc').value = '';
         document.getElementById('inputAuthor').value = authUser.name || '';
+        document.getElementById('inputBookmarkPassword').value = '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
       }
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
     }
 
     function closeBookmarkModal() {
@@ -576,6 +718,7 @@
         category: document.getElementById('inputCategory').value.trim() || '常用資源',
         description: document.getElementById('inputDesc').value.trim(),
         author: document.getElementById('inputAuthor').value.trim() || authUser.name,
+        bookmarkPassword: document.getElementById('inputBookmarkPassword').value.trim(),
         username: authUser.username,
         password: authUser.password
       };
