@@ -155,7 +155,7 @@
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v3.2
+      ShjhsTech Bookmarks v3.3
     </div>
   </div>
 
@@ -210,10 +210,71 @@
           <input type="text" id="newCategoryInput" required placeholder="例如：八年級資訊課"
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">分類瀏覽密碼（選填，留空則公開）</label>
+          <input type="text" id="newCategoryPasswordInput" placeholder="1234"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+        </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
           <button type="submit" id="addCatSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition cursor-pointer">
             建立分類
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="categoryPasswordModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-key text-amber-500 mr-2"></i>分類密碼設定</h2>
+        <button type="button" onclick="closeCategoryPasswordModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleCategoryPasswordSubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="editCatIndex" value="">
+        <div>
+          <p id="editCatNameTitle" class="text-sm font-bold text-[#0d2b52] bg-sky-50 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label class="block text-sm font-bold text-slate-700 mb-1">設定分類密碼（留空代表取消密碼保護）</label>
+          <input type="text" id="editCatPasswordInput" placeholder="1234"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeCategoryPasswordModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
+          <button type="submit" id="saveCatPassBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition cursor-pointer">
+            儲存設定
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="unlockCategoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-folder-closed text-amber-500 mr-2"></i>受保護的分類</h2>
+        <button type="button" onclick="closeUnlockCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleUnlockCategorySubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="unlockCategoryName" value="">
+        <div>
+          <p id="unlockCategoryTitle" class="text-sm font-bold text-[#0d2b52] bg-sky-50 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label class="block text-sm font-bold text-slate-700 mb-1">請輸入分類瀏覽密碼</label>
+          <input type="password" id="unlockCategoryPasswordInput" required placeholder="輸入密碼以查看此分類書籤"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeUnlockCategoryModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
+          <button type="submit" id="unlockCatSubmitBtn" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-unlock-keyhole"></i>
+            <span>解鎖分類</span>
           </button>
         </div>
       </form>
@@ -363,11 +424,13 @@
     const AUTO_LOGOUT_MS = 10 * 60 * 1000;
 
     let allBookmarks = [];
-    let allCategories = [{ name: '常用資源', hidden: false }];
+    let allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
     let currentCategory = '全部';
     let authUser = null;
     let draggedBookmarkIndex = null;
     let activeMenuIndex = null;
+    let collapsedCategories = new Set();
+    let unlockedCategories = new Set();
 
     document.addEventListener('DOMContentLoaded', () => {
       restoreAuthSession();
@@ -411,9 +474,11 @@
       if (!authUser.expiresAt || Date.now() >= authUser.expiresAt) {
         authUser = null;
         localStorage.removeItem('shjhs_bm_auth');
+        unlockedCategories.clear();
         closeAllMenus();
         closeBookmarkModal();
         closeCategoryModal();
+        closeCategoryPasswordModal();
         updateAuthUI();
         fetchBookmarks();
         alert('登入已超過 10 分鐘，系統已自動登出。');
@@ -508,6 +573,7 @@
       if (confirm('確定要登出管理模式嗎？')) {
         authUser = null;
         localStorage.removeItem('shjhs_bm_auth');
+        unlockedCategories.clear();
         closeAllMenus();
         currentCategory = '全部';
         updateAuthUI();
@@ -570,22 +636,33 @@
         const result = await res.json();
         if (result.status === 'success') {
           allBookmarks = result.data || [];
-          const catMap = new Map();
-          catMap.set('常用資源', { name: '常用資源', hidden: false });
+          if (!isLoggedIn) {
+            unlockedCategories.clear();
+          }
 
+          const catMap = new Map();
           if (Array.isArray(result.categories)) {
             result.categories.forEach(c => {
               if (typeof c === 'string' && c) {
-                catMap.set(c, { name: c, hidden: false });
+                catMap.set(c, { name: c, hidden: false, isProtected: false, password: '' });
               } else if (c && c.name) {
-                catMap.set(c.name, { name: c.name, hidden: c.hidden === true });
+                catMap.set(c.name, {
+                  name: c.name,
+                  hidden: c.hidden === true,
+                  isProtected: c.isProtected === true,
+                  password: c.password || ''
+                });
               }
             });
           }
 
+          if (!catMap.has('常用資源')) {
+            catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
+          }
+
           allBookmarks.forEach(b => {
             if (b.category && !catMap.has(b.category)) {
-              catMap.set(b.category, { name: b.category, hidden: false });
+              catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' });
             }
           });
 
@@ -661,7 +738,7 @@
       const usedCategories = new Set(allBookmarks.map(b => (b.category || '常用資源').trim()));
       const visibleCats = isLoggedIn
         ? allCategories
-        : allCategories.filter(c => !c.hidden && usedCategories.has(c.name));
+        : allCategories.filter(c => !c.hidden && (usedCategories.has(c.name) || c.isProtected));
 
       if (!isLoggedIn && visibleCats.length <= 1) {
         if (currentCategory !== '全部') {
@@ -692,10 +769,11 @@
           ? 'bg-[#0d2b52] text-white shadow-sm' 
           : (catObj.hidden ? 'bg-slate-200/80 text-slate-500 hover:bg-white' : 'bg-white/75 text-[#0d2b52] hover:bg-white');
         const hiddenIcon = catObj.hidden ? `<i class="fa-solid fa-eye-slash text-[10px] mr-1"></i>` : '';
+        const lockIcon = catObj.isProtected ? `<i class="fa-solid fa-lock text-[10px] text-amber-500 mr-1"></i>` : '';
         return `
           <button type="button" onclick="selectCategory('${escapeHtml(catObj.name)}')" 
             class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer inline-flex items-center ${activeClass}">
-            ${hiddenIcon}<span>${escapeHtml(catObj.name)}</span>
+            ${hiddenIcon}${lockIcon}<span>${escapeHtml(catObj.name)}</span>
           </button>
         `;
       }).join('');
@@ -715,8 +793,55 @@
     function selectCategory(cat) {
       closeAllMenus();
       currentCategory = cat;
+      if (cat !== '全部') {
+        collapsedCategories.delete(cat);
+      }
       renderCategories();
       renderBookmarks();
+    }
+
+    function toggleCategoryCollapse(catName) {
+      if (collapsedCategories.has(catName)) {
+        collapsedCategories.delete(catName);
+      } else {
+        collapsedCategories.add(catName);
+      }
+      renderBookmarks();
+    }
+
+    async function moveCategoryOrder(catIndex, direction) {
+      if (!authUser) return;
+      const targetIndex = catIndex + direction;
+      if (targetIndex < 0 || targetIndex >= allCategories.length) return;
+
+      const temp = allCategories[catIndex];
+      allCategories[catIndex] = allCategories[targetIndex];
+      allCategories[targetIndex] = temp;
+
+      populateCategorySelect();
+      renderCategories();
+      renderBookmarks();
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'reorderCategories',
+            orderedCategories: allCategories.map(c => c.name),
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status !== 'success') {
+          alert(result.message);
+          await fetchBookmarks();
+        }
+      } catch {
+        alert('分類順序同步失敗，請檢查網路狀態。');
+        await fetchBookmarks();
+      }
     }
 
     function openCategoryModal() {
@@ -725,6 +850,7 @@
         return;
       }
       document.getElementById('newCategoryInput').value = '';
+      document.getElementById('newCategoryPasswordInput').value = '';
       document.getElementById('categoryModal').classList.remove('hidden');
       document.getElementById('categoryModal').classList.add('flex');
       document.getElementById('newCategoryInput').focus();
@@ -739,6 +865,7 @@
       e.preventDefault();
       if (!authUser) return;
       const newCat = document.getElementById('newCategoryInput').value.trim();
+      const newCatPass = document.getElementById('newCategoryPasswordInput').value.trim();
       if (!newCat) return;
 
       const btn = document.getElementById('addCatSubmitBtn');
@@ -752,6 +879,7 @@
           body: JSON.stringify({
             action: 'addCategory',
             category: newCat,
+            categoryPassword: newCatPass,
             username: authUser.username,
             password: authUser.password
           })
@@ -759,7 +887,12 @@
         const result = await res.json();
         if (result.status === 'success') {
           if (!allCategories.some(c => c.name === newCat)) {
-            allCategories.push({ name: newCat, hidden: false });
+            allCategories.push({
+              name: newCat,
+              hidden: false,
+              isProtected: newCatPass.length > 0,
+              password: newCatPass
+            });
           }
           currentCategory = '全部';
           populateCategorySelect();
@@ -774,6 +907,66 @@
       } finally {
         btn.disabled = false;
         btn.textContent = '建立分類';
+      }
+    }
+
+    function openCategoryPasswordModal(catIndex) {
+      if (!authUser) return;
+      const catObj = allCategories[catIndex];
+      if (!catObj) return;
+      document.getElementById('editCatIndex').value = catIndex;
+      document.getElementById('editCatNameTitle').textContent = catObj.name;
+      document.getElementById('editCatPasswordInput').value = catObj.password || '';
+      document.getElementById('categoryPasswordModal').classList.remove('hidden');
+      document.getElementById('categoryPasswordModal').classList.add('flex');
+      document.getElementById('editCatPasswordInput').focus();
+    }
+
+    function closeCategoryPasswordModal() {
+      document.getElementById('categoryPasswordModal').classList.add('hidden');
+      document.getElementById('categoryPasswordModal').classList.remove('flex');
+    }
+
+    async function handleCategoryPasswordSubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+      const catIndex = parseInt(document.getElementById('editCatIndex').value, 10);
+      const catObj = allCategories[catIndex];
+      if (!catObj) return;
+
+      const nextPass = document.getElementById('editCatPasswordInput').value.trim();
+      const btn = document.getElementById('saveCatPassBtn');
+      btn.disabled = true;
+      btn.textContent = '儲存中...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updateCategorySettings',
+            category: catObj.name,
+            hidden: catObj.hidden,
+            categoryPassword: nextPass,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          catObj.password = nextPass;
+          catObj.isProtected = nextPass.length > 0;
+          renderCategories();
+          renderBookmarks();
+          closeCategoryPasswordModal();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('更新分類密碼失敗，請檢查網路狀態。');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存設定';
       }
     }
 
@@ -792,9 +985,10 @@
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            action: 'toggleCategoryHidden',
+            action: 'updateCategorySettings',
             category: catObj.name,
             hidden: nextHidden,
+            categoryPassword: catObj.password || '',
             username: authUser.username,
             password: authUser.password
           })
@@ -811,6 +1005,58 @@
         renderCategories();
         renderBookmarks();
         alert('更新分類顯示狀態失敗，請檢查網路狀態。');
+      }
+    }
+
+    function openUnlockCategoryModal(catName) {
+      document.getElementById('unlockCategoryName').value = catName;
+      document.getElementById('unlockCategoryTitle').textContent = catName;
+      document.getElementById('unlockCategoryPasswordInput').value = '';
+      document.getElementById('unlockCategoryModal').classList.remove('hidden');
+      document.getElementById('unlockCategoryModal').classList.add('flex');
+      document.getElementById('unlockCategoryPasswordInput').focus();
+    }
+
+    function closeUnlockCategoryModal() {
+      document.getElementById('unlockCategoryModal').classList.add('hidden');
+      document.getElementById('unlockCategoryModal').classList.remove('flex');
+    }
+
+    async function handleUnlockCategorySubmit(e) {
+      e.preventDefault();
+      const catName = document.getElementById('unlockCategoryName').value;
+      const password = document.getElementById('unlockCategoryPasswordInput').value.trim();
+      const btn = document.getElementById('unlockCatSubmitBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'unlockCategory',
+            category: catName,
+            password: password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          allBookmarks = allBookmarks.filter(b => b.category !== catName).concat(result.data || []);
+          unlockedCategories.add(catName);
+          collapsedCategories.delete(catName);
+          closeUnlockCategoryModal();
+          renderBookmarks();
+        } else {
+          alert(result.message || '分類密碼錯誤');
+          document.getElementById('unlockCategoryPasswordInput').select();
+        }
+      } catch {
+        alert('驗證連線失敗，請檢查網路狀態。');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
       }
     }
 
@@ -908,38 +1154,79 @@
       targetCategories.forEach(({ catObj, catIndex }) => {
         if (!isLoggedIn && catObj.hidden) return;
 
+        const isCatLockedForVisitor = !isLoggedIn && catObj.isProtected && !unlockedCategories.has(catObj.name);
         const itemsInCat = filtered.filter(({ item }) => (item.category || '常用資源') === catObj.name);
-        if (itemsInCat.length === 0 && !isLoggedIn) return;
-        if (itemsInCat.length === 0 && keyword) return;
 
-        const cardsHtml = itemsInCat.length > 0
-          ? itemsInCat.map(({ item, idx }) => renderCardHtml(item, idx, isLoggedIn, canDragReorder)).join('')
-          : `<div class="text-center text-xs font-bold text-[#0d2b52]/50 bg-white/45 rounded-2xl py-4 border border-dashed border-[#0d2b52]/20">此分類尚無書籤，點擊上方「新增書籤」即可加入</div>`;
+        if (!isCatLockedForVisitor) {
+          if (itemsInCat.length === 0 && !isLoggedIn) return;
+          if (itemsInCat.length === 0 && keyword) return;
+        } else if (keyword && !catObj.name.toLowerCase().includes(keyword)) {
+          return;
+        }
 
-        const visibilityToggleHtml = isLoggedIn ? `
-          <button type="button" onclick="toggleCategoryVisibility(${catIndex})"
-            title="${catObj.hidden ? '目前為隱藏狀態，點擊設為公開' : '目前為公開狀態，點擊隱藏此分類與書籤'}"
-            class="text-xs font-bold px-2.5 py-1 rounded-full transition cursor-pointer inline-flex items-center gap-1 shrink-0 ${catObj.hidden ? 'bg-slate-600 text-white hover:bg-slate-700' : 'bg-white/75 text-sky-700 hover:bg-white shadow-sm'}">
-            <i class="fa-solid ${catObj.hidden ? 'fa-eye-slash' : 'fa-eye'}"></i>
-            <span>${catObj.hidden ? '已隱藏' : '公開中'}</span>
-          </button>
+        const isCollapsed = !keyword && collapsedCategories.has(catObj.name);
+
+        let bodyHtml = '';
+        if (isCatLockedForVisitor) {
+          bodyHtml = `
+            <button type="button" onclick="openUnlockCategoryModal('${escapeHtml(catObj.name)}')"
+              class="w-full bg-white/85 hover:bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] py-4 px-4 flex items-center justify-center gap-2 text-sm font-bold text-[#0d2b52] transition cursor-pointer">
+              <i class="fa-solid fa-lock text-amber-500"></i>
+              <span>此分類已加密，點擊輸入密碼查看書籤</span>
+            </button>
+          `;
+        } else if (itemsInCat.length > 0) {
+          bodyHtml = itemsInCat.map(({ item, idx }) => renderCardHtml(item, idx, isLoggedIn, canDragReorder)).join('');
+        } else {
+          bodyHtml = `<div class="text-center text-xs font-bold text-[#0d2b52]/50 bg-white/45 rounded-2xl py-4 border border-dashed border-[#0d2b52]/20">此分類尚無書籤，點擊上方「新增書籤」即可加入</div>`;
+        }
+
+        const adminControlsHtml = isLoggedIn ? `
+          <div class="inline-flex items-center gap-1 shrink-0">
+            <button type="button" onclick="moveCategoryOrder(${catIndex}, -1)" ${catIndex === 0 ? 'disabled' : ''}
+              title="分類上移"
+              class="w-7 h-7 rounded-full bg-white/80 hover:bg-white disabled:opacity-30 text-[#0d2b52] text-xs flex items-center justify-center shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
+              <i class="fa-solid fa-arrow-up"></i>
+            </button>
+            <button type="button" onclick="moveCategoryOrder(${catIndex}, 1)" ${catIndex === allCategories.length - 1 ? 'disabled' : ''}
+              title="分類下移"
+              class="w-7 h-7 rounded-full bg-white/80 hover:bg-white disabled:opacity-30 text-[#0d2b52] text-xs flex items-center justify-center shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
+              <i class="fa-solid fa-arrow-down"></i>
+            </button>
+            <button type="button" onclick="openCategoryPasswordModal(${catIndex})"
+              title="${catObj.isProtected ? '已設定分類密碼，點擊修改或清除' : '設定分類瀏覽密碼'}"
+              class="w-7 h-7 rounded-full text-xs flex items-center justify-center shadow-sm transition cursor-pointer ${catObj.isProtected ? 'bg-amber-500 text-white hover:bg-amber-600' : 'bg-white/80 text-slate-500 hover:bg-white'}">
+              <i class="fa-solid ${catObj.isProtected ? 'fa-lock' : 'fa-unlock'}"></i>
+            </button>
+            <button type="button" onclick="toggleCategoryVisibility(${catIndex})"
+              title="${catObj.hidden ? '目前為隱藏狀態，點擊設為公開' : '目前為公開狀態，點擊隱藏此分類與書籤'}"
+              class="text-xs font-bold px-2.5 h-7 rounded-full transition cursor-pointer inline-flex items-center gap-1 ${catObj.hidden ? 'bg-slate-600 text-white hover:bg-slate-700' : 'bg-white/80 text-sky-700 hover:bg-white shadow-sm'}">
+              <i class="fa-solid ${catObj.hidden ? 'fa-eye-slash' : 'fa-eye'}"></i>
+              <span class="hidden sm:inline">${catObj.hidden ? '已隱藏' : '公開中'}</span>
+            </button>
+          </div>
         ` : '';
 
         const sectionOpacityClass = (isLoggedIn && catObj.hidden) ? 'opacity-65' : '';
+        const collapseIconClass = isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down';
 
         sectionsHtml.push(`
           <section class="space-y-3 transition-opacity ${sectionOpacityClass}">
-            <div class="flex items-center justify-center gap-2.5 px-2 pt-1">
+            <div class="flex items-center justify-center gap-2 px-1 pt-1">
               <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
-              <h2 class="text-sm sm:text-base font-black text-[#0d2b52] tracking-wider px-3 py-1 rounded-full bg-white/65 shadow-sm inline-flex items-center gap-1.5">
+              <button type="button" onclick="toggleCategoryCollapse('${escapeHtml(catObj.name)}')"
+                title="${isCollapsed ? '點擊展開分類' : '點擊收合分類'}"
+                class="text-sm sm:text-base font-black text-[#0d2b52] tracking-wider px-3.5 py-1 rounded-full bg-white/75 hover:bg-white shadow-sm inline-flex items-center gap-1.5 transition cursor-pointer">
+                <i class="fa-solid ${collapseIconClass} text-xs text-sky-600"></i>
+                ${catObj.isProtected ? '<i class="fa-solid fa-lock text-amber-500 text-xs"></i>' : ''}
                 ${catObj.hidden ? '<i class="fa-solid fa-eye-slash text-slate-500 text-xs"></i>' : ''}
                 <span>${escapeHtml(catObj.name)}</span>
-              </h2>
-              ${visibilityToggleHtml}
+              </button>
+              ${adminControlsHtml}
               <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
             </div>
-            <div class="space-y-3.5">
-              ${cardsHtml}
+            <div class="space-y-3.5 ${isCollapsed ? 'hidden' : ''}">
+              ${bodyHtml}
             </div>
           </section>
         `);
