@@ -155,7 +155,7 @@
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v2.7
+      ShjhsTech Bookmarks v2.8
     </div>
   </div>
 
@@ -669,8 +669,8 @@
 
     function renderCardHtml(item, idx, isLoggedIn, canDragReorder) {
       const isLocked = item.isProtected === true;
-      const domain = isLocked ? '' : getDomain(item.url);
-      const faviconUrl = isLocked ? '' : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+      const domain = item.domain || (isLocked ? '' : getDomain(item.url));
+      const faviconUrl = domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64` : '';
       
       const dragHandleHtml = canDragReorder ? `
         <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0">
@@ -678,13 +678,17 @@
         </div>
       ` : '';
 
+      const iconInnerHtml = faviconUrl
+        ? `<img src="${faviconUrl}" alt="" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden')" class="w-7 h-7 object-contain"><i class="fa-solid fa-globe text-slate-400 text-lg hidden"></i>`
+        : `<i class="fa-solid fa-globe text-slate-400 text-lg"></i>`;
+
       const leftIconHtml = isLocked ? `
-        <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500 cursor-pointer">
-          <i class="fa-solid fa-shield-halved text-lg"></i>
+        <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100 cursor-pointer">
+          ${iconInnerHtml}
         </button>
       ` : `
         <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
-          <img src="${faviconUrl}" alt="" onerror="this.style.display='none'" class="w-7 h-7 object-contain">
+          ${iconInnerHtml}
         </a>
       `;
 
