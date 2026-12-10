@@ -159,7 +159,7 @@
     <main id="bookmarkList" class="space-y-3.5"></main>
 
     <div class="text-center mt-8 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v2.5
+      ShjhsTech Bookmarks v2.6
     </div>
   </div>
 
@@ -306,13 +306,13 @@
 
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">網站網址 (URL) <span class="text-red-500">*</span></label>
-          <input type="url" id="inputUrl" required placeholder="https://..."
+          <input type="url" id="inputUrl" required placeholder="https://google.com"
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
 
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">按鈕顯示標題 <span class="text-red-500">*</span></label>
-          <input type="text" id="inputTitle" required placeholder="例如：扶助評量系統(學生畫面)"
+          <input type="text" id="inputTitle" required placeholder="Google"
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
 
@@ -334,7 +334,7 @@
 
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">存取密碼（選填，留空則公開）</label>
-          <input type="text" id="inputBookmarkPassword" placeholder="設定密碼後需輸入才能開啟"
+          <input type="text" id="inputBookmarkPassword" placeholder="1234"
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
         </div>
 
@@ -995,24 +995,29 @@
       closeAllMenus();
       const modal = document.getElementById('bookmarkModal');
       const titleEl = document.getElementById('modalTitle');
+      const inputUrl = document.getElementById('inputUrl');
+      const inputTitle = document.getElementById('inputTitle');
+      const inputBookmarkPassword = document.getElementById('inputBookmarkPassword');
+
+      inputUrl.placeholder = 'https://google.com';
+      inputTitle.placeholder = 'Google';
+      inputBookmarkPassword.placeholder = '1234';
       document.getElementById('formAction').value = mode;
 
       if (mode === 'edit' && item) {
         titleEl.textContent = '編輯書籤按鈕';
         document.getElementById('bookmarkId').value = item.id;
-        document.getElementById('inputUrl').value = item.url || '';
-        document.getElementById('inputTitle').value = item.title;
+        inputUrl.value = item.url || '';
+        inputTitle.value = item.title;
         document.getElementById('inputCategory').value = item.category;
         document.getElementById('inputDesc').value = item.description;
         document.getElementById('inputAuthor').value = item.author;
-        document.getElementById('inputBookmarkPassword').value = '';
+        inputBookmarkPassword.value = '';
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
 
         if (item.isProtected) {
-          document.getElementById('inputUrl').placeholder = '載入加密網址中...';
-          document.getElementById('inputBookmarkPassword').placeholder = '載入原密碼中...';
           try {
             const res = await fetch(API_URL, {
               method: 'POST',
@@ -1026,20 +1031,20 @@
             });
             const secretRes = await res.json();
             if (secretRes.status === 'success') {
-              document.getElementById('inputUrl').value = secretRes.url;
-              document.getElementById('inputBookmarkPassword').value = secretRes.password;
+              inputUrl.value = secretRes.url;
+              inputBookmarkPassword.value = secretRes.password;
             }
           } catch {}
         }
       } else {
         titleEl.textContent = '新增書籤按鈕';
         document.getElementById('bookmarkId').value = '';
-        document.getElementById('inputUrl').value = '';
-        document.getElementById('inputTitle').value = '';
+        inputUrl.value = '';
+        inputTitle.value = '';
         document.getElementById('inputCategory').value = currentCategory !== '全部' ? currentCategory : '常用資源';
         document.getElementById('inputDesc').value = '';
         document.getElementById('inputAuthor').value = authUser.name || '';
-        document.getElementById('inputBookmarkPassword').value = '';
+        inputBookmarkPassword.value = '';
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
