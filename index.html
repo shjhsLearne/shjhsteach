@@ -155,7 +155,7 @@
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v2.9
+      ShjhsTech Bookmarks v3.0
     </div>
   </div>
 
@@ -610,8 +610,23 @@
 
     function renderCategories() {
       const isLoggedIn = !!(authUser && authUser.username);
-      const visibleCats = isLoggedIn ? allCategories : allCategories.filter(c => !c.hidden);
       const container = document.getElementById('categoryBar');
+      const usedCategories = new Set(allBookmarks.map(b => (b.category || '常用資源').trim()));
+      const visibleCats = isLoggedIn
+        ? allCategories
+        : allCategories.filter(c => !c.hidden && usedCategories.has(c.name));
+
+      if (!isLoggedIn && visibleCats.length <= 1) {
+        if (currentCategory !== '全部') {
+          currentCategory = '全部';
+        }
+        container.innerHTML = '';
+        return;
+      }
+
+      if (currentCategory !== '全部' && !visibleCats.some(c => c.name === currentCategory)) {
+        currentCategory = '全部';
+      }
       
       const allActiveClass = currentCategory === '全部'
         ? 'bg-[#0d2b52] text-white shadow-sm'
