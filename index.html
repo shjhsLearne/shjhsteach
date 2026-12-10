@@ -26,6 +26,16 @@
     .link-card:active {
       transform: scale(0.99);
     }
+    .dragging-card {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
+    .drag-over-top {
+      border-top: 3px solid #0284c7;
+    }
+    .drag-over-bottom {
+      border-bottom: 3px solid #0284c7;
+    }
   </style>
 </head>
 <body class="min-h-screen text-[#0d2b52] relative selection:bg-sky-200">
@@ -77,7 +87,7 @@
 
   <div class="relative z-10 max-w-xl mx-auto px-4 pt-6 pb-28">
     <div class="flex items-center justify-between mb-2">
-      <div id="leftActionArea">
+      <div id="leftActionArea" class="flex items-center gap-2">
         <button onclick="openLoginModal()" id="loginBtn"
           class="h-11 px-4 rounded-full bg-white/90 hover:bg-white text-[#0d2b52] font-bold text-sm shadow-sm backdrop-blur-sm flex items-center gap-2 transition active:scale-95">
           <i class="fa-solid fa-right-to-bracket text-sky-600"></i>
@@ -101,7 +111,7 @@
           <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
         </button>
 
-        <button onclick="copyShareUrl()" title="複製網頁網址分享"
+        <button onclick="openShareModal()" title="顯示網址與 QR Code 分享"
           class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
           <i class="fa-solid fa-arrow-up-from-bracket"></i>
         </button>
@@ -135,6 +145,10 @@
       </div>
     </header>
 
+    <div id="dragHint" class="hidden text-center text-xs font-bold text-sky-800/80 mb-2">
+      <i class="fa-solid fa-grip-vertical mr-1"></i>提示：按住書籤左側把手可上下拖拉調整順序，放開後自動同步至試算表
+    </div>
+
     <div id="loadingState" class="flex flex-col items-center justify-center py-12 text-[#0d2b52]/70">
       <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2"></i>
       <p class="text-sm font-bold">正在載入資源清單...</p>
@@ -146,6 +160,55 @@
     </div>
 
     <main id="bookmarkList" class="space-y-3.5"></main>
+  </div>
+
+  <div id="shareModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-qrcode text-sky-600 mr-2"></i>分享資源頁面</h2>
+        <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 flex flex-col items-center">
+        <div class="p-3 bg-white border-2 border-sky-100 rounded-2xl shadow-sm mb-4">
+          <img id="shareQrImage" src="" alt="QR Code" class="w-48 h-48 object-contain">
+        </div>
+        <p class="text-xs font-bold text-slate-500 mb-2">掃描 QR Code 或複製下方公開網址分享</p>
+        <div class="w-full flex items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200">
+          <input type="text" id="shareUrlInput" readonly class="flex-1 bg-transparent text-xs font-bold text-[#0d2b52] outline-none px-1">
+          <button type="button" onclick="copyShareUrlFromModal()" class="px-3 py-1.5 bg-[#0d2b52] hover:bg-sky-800 text-white text-xs font-bold rounded-lg transition shrink-0">
+            複製網址
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="categoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-folder-plus text-sky-600 mr-2"></i>新增分類標籤</h2>
+        <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddCategorySubmit(event)" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">新分類名稱</label>
+          <input type="text" id="newCategoryInput" required placeholder="例如：八年級資訊課"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
+          <button type="submit" id="addCatSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition">
+            建立分類
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <div id="unlockModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -242,14 +305,11 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">分類標籤</label>
-            <input type="text" id="inputCategory" list="categorySuggestions" placeholder="選擇或輸入" value="常用資源"
+            <label class="block text-sm font-bold text-slate-700 mb-1">分類標籤（可自訂輸入）</label>
+            <input type="text" id="inputCategory" list="categorySuggestions" placeholder="選擇或直接輸入新分類" value="常用資源"
               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
             <datalist id="categorySuggestions">
               <option value="常用資源">
-              <option value="扶助評量">
-              <option value="研習與公開授課">
-              <option value="教學工具">
             </datalist>
           </div>
           <div>
@@ -285,21 +345,50 @@
 
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
+    const AUTO_LOGOUT_MS = 10 * 60 * 1000;
 
     let allBookmarks = [];
+    let allCategories = ['常用資源'];
     let currentCategory = '全部';
     let authUser = null;
+    let draggedBookmarkId = null;
 
     document.addEventListener('DOMContentLoaded', () => {
-      const savedAuth = sessionStorage.getItem('shjhs_bm_auth') || localStorage.getItem('shjhs_bm_auth');
-      if (savedAuth) {
-        try {
-          authUser = JSON.parse(savedAuth);
-        } catch {}
-      }
+      restoreAuthSession();
       updateAuthUI();
       fetchBookmarks();
+      setInterval(checkAuthExpiration, 5000);
     });
+
+    function restoreAuthSession() {
+      const savedAuth = localStorage.getItem('shjhs_bm_auth');
+      if (!savedAuth) return;
+      try {
+        const parsed = JSON.parse(savedAuth);
+        if (parsed && parsed.expiresAt && Date.now() < parsed.expiresAt) {
+          authUser = parsed;
+        } else {
+          localStorage.removeItem('shjhs_bm_auth');
+          authUser = null;
+        }
+      } catch {
+        localStorage.removeItem('shjhs_bm_auth');
+        authUser = null;
+      }
+    }
+
+    function checkAuthExpiration() {
+      if (!authUser) return;
+      if (!authUser.expiresAt || Date.now() >= authUser.expiresAt) {
+        authUser = null;
+        localStorage.removeItem('shjhs_bm_auth');
+        closeAllMenus();
+        closeBookmarkModal();
+        closeCategoryModal();
+        updateAuthUI();
+        alert('登入已超過 10 分鐘，系統已自動登出。');
+      }
+    }
 
     function updateAuthUI() {
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
@@ -311,9 +400,8 @@
       if (isLoggedIn) {
         document.getElementById('userDisplayName').textContent = authUser.name || authUser.username;
       }
-      if (allBookmarks.length > 0) {
-        renderBookmarks();
-      }
+      renderCategories();
+      renderBookmarks();
     }
 
     function openLoginModal() {
@@ -364,7 +452,8 @@
           authUser = {
             username: result.user.username,
             password: password,
-            name: result.user.name
+            name: result.user.name,
+            expiresAt: Date.now() + AUTO_LOGOUT_MS
           };
           localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
           document.getElementById('loginPassword').value = '';
@@ -388,17 +477,31 @@
       if (confirm('確定要登出管理模式嗎？')) {
         authUser = null;
         localStorage.removeItem('shjhs_bm_auth');
-        sessionStorage.removeItem('shjhs_bm_auth');
         updateAuthUI();
       }
     }
 
-    function copyShareUrl() {
+    function openShareModal() {
       const shareUrl = `${window.location.origin}${window.location.pathname}`;
+      document.getElementById('shareUrlInput').value = shareUrl;
+      document.getElementById('shareQrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+      document.getElementById('shareModal').classList.remove('hidden');
+      document.getElementById('shareModal').classList.add('flex');
+    }
+
+    function closeShareModal() {
+      document.getElementById('shareModal').classList.add('hidden');
+      document.getElementById('shareModal').classList.remove('flex');
+    }
+
+    function copyShareUrlFromModal() {
+      const shareUrl = document.getElementById('shareUrlInput').value;
       navigator.clipboard.writeText(shareUrl).then(() => {
-        alert('已複製公開網址！學生與同仁點開即可直接瀏覽，無需登入。');
+        alert('已複製公開網址！');
       }).catch(() => {
-        prompt('請複製以下網址分享：', shareUrl);
+        document.getElementById('shareUrlInput').select();
+        document.execCommand('copy');
+        alert('已複製公開網址！');
       });
     }
 
@@ -416,7 +519,15 @@
         const res = await fetch(API_URL);
         const result = await res.json();
         if (result.status === 'success') {
-          allBookmarks = result.data;
+          allBookmarks = result.data || [];
+          const catSet = new Set(['常用資源']);
+          if (Array.isArray(result.categories)) {
+            result.categories.forEach(c => { if (c) catSet.add(c); });
+          }
+          allBookmarks.forEach(b => { if (b.category) catSet.add(b.category); });
+          allCategories = Array.from(catSet);
+
+          updateCategoryDatalist();
           renderCategories();
           renderBookmarks();
         } else {
@@ -432,15 +543,18 @@
       }
     }
 
+    function updateCategoryDatalist() {
+      const dl = document.getElementById('categorySuggestions');
+      if (!dl) return;
+      dl.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c)}">`).join('');
+    }
+
     function renderCategories() {
-      const categories = ['全部', ...new Set(allBookmarks.map(b => b.category).filter(Boolean))];
+      const isLoggedIn = !!(authUser && authUser.username);
+      const categories = ['全部', ...allCategories];
       const container = document.getElementById('categoryBar');
-      if (categories.length <= 2) {
-        container.innerHTML = '';
-        return;
-      }
       
-      container.innerHTML = categories.map(cat => {
+      let html = categories.map(cat => {
         const isActive = cat === currentCategory;
         const activeClass = isActive 
           ? 'bg-[#0d2b52] text-white shadow-sm' 
@@ -452,6 +566,17 @@
           </button>
         `;
       }).join('');
+
+      if (isLoggedIn) {
+        html += `
+          <button onclick="openCategoryModal()" title="新增分類標籤"
+            class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition flex items-center gap-1">
+            <i class="fa-solid fa-plus"></i><span>分類</span>
+          </button>
+        `;
+      }
+
+      container.innerHTML = html;
     }
 
     function selectCategory(cat) {
@@ -460,11 +585,75 @@
       renderBookmarks();
     }
 
+    function openCategoryModal() {
+      if (!authUser) {
+        openLoginModal();
+        return;
+      }
+      document.getElementById('newCategoryInput').value = '';
+      document.getElementById('categoryModal').classList.remove('hidden');
+      document.getElementById('categoryModal').classList.add('flex');
+      document.getElementById('newCategoryInput').focus();
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('categoryModal').classList.add('hidden');
+      document.getElementById('categoryModal').classList.remove('flex');
+    }
+
+    async function handleAddCategorySubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+      const newCat = document.getElementById('newCategoryInput').value.trim();
+      if (!newCat) return;
+
+      const btn = document.getElementById('addCatSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '建立中...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'addCategory',
+            category: newCat,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          if (!allCategories.includes(newCat)) {
+            allCategories.push(newCat);
+          }
+          currentCategory = newCat;
+          updateCategoryDatalist();
+          renderCategories();
+          renderBookmarks();
+          closeCategoryModal();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('新增分類失敗，請檢查網路狀態。');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '建立分類';
+      }
+    }
+
     function renderBookmarks() {
       const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const list = document.getElementById('bookmarkList');
       const emptyState = document.getElementById('emptyState');
+      const dragHint = document.getElementById('dragHint');
       const isLoggedIn = !!(authUser && authUser.username);
+      const canDragReorder = isLoggedIn && currentCategory === '全部' && !keyword && allBookmarks.length > 1;
+
+      if (dragHint) {
+        dragHint.classList.toggle('hidden', !canDragReorder);
+      }
 
       const filtered = allBookmarks.filter(item => {
         const matchCat = currentCategory === '全部' || item.category === currentCategory;
@@ -485,15 +674,21 @@
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
 
-      list.innerHTML = filtered.map(item => {
+      list.innerHTML = filtered.map((item, idx) => {
         const safeId = escapeHtml(item.id);
         const isLocked = item.isProtected === true;
         const domain = isLocked ? '' : getDomain(item.url);
         const faviconUrl = isLocked ? '' : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
         
+        const dragHandleHtml = canDragReorder ? `
+          <div class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0" title="按住上下拖拉調整順序">
+            <i class="fa-solid fa-grip-vertical text-base"></i>
+          </div>
+        ` : '';
+
         const leftIconHtml = isLocked ? `
-          <button type="button" onclick="openUnlockModal('${safeId}', '${escapeHtml(item.title)}')" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500">
-            <i class="fa-solid fa-lock text-lg"></i>
+          <button type="button" onclick="openUnlockModal('${safeId}')" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500">
+            <i class="fa-solid fa-shield-halved text-lg"></i>
           </button>
         ` : `
           <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
@@ -502,10 +697,13 @@
         `;
 
         const centerTitleHtml = isLocked ? `
-          <button type="button" onclick="openUnlockModal('${safeId}', '${escapeHtml(item.title)}')" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
-            <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words flex items-center justify-center gap-1.5">
+          <button type="button" onclick="openUnlockModal('${safeId}')" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
+            <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words flex items-center justify-center gap-1.5 flex-wrap">
               <span>${escapeHtml(item.title)}</span>
-              <span class="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full font-bold shrink-0">需密碼</span>
+              <span class="text-[11px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-1">
+                <i class="fa-solid fa-lock text-[10px]"></i>
+                <span>需密碼</span>
+              </span>
             </div>
             ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
           </button>
@@ -519,14 +717,14 @@
         `;
 
         const rightActionHtml = isLoggedIn ? `
-          <button onclick="toggleCardMenu(event, '${safeId}')" title="編輯或刪除"
+          <button type="button" onclick="toggleCardMenu(event, '${safeId}')" title="編輯或刪除"
             class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition">
             <i class="fa-solid fa-ellipsis-vertical"></i>
           </button>
         ` : `<div class="w-10 h-10 shrink-0"></div>`;
 
         const copyOptionHtml = !isLocked ? `
-          <button onclick="copySingleLink('${escapeHtml(item.url)}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
+          <button type="button" onclick="copySingleLink('${safeId}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
             <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
           </button>
         ` : '';
@@ -534,18 +732,21 @@
         const dropdownMenuHtml = isLoggedIn ? `
           <div id="menu-${safeId}" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-30 text-sm font-bold text-slate-700">
             ${copyOptionHtml}
-            <button onclick='openBookmarkModal("edit", ${JSON.stringify(item).replace(/'/g, "&#39;")})' class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
+            <button type="button" onclick="openEditById('${safeId}')" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
               <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
             </button>
-            <button onclick="deleteBookmark('${safeId}', '${escapeHtml(item.title)}')" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
+            <button type="button" onclick="deleteBookmarkById('${safeId}')" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
               <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
             </button>
           </div>
         ` : '';
 
+        const draggableAttr = canDragReorder ? `draggable="true" ondragstart="handleDragStart(event, '${safeId}')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, '${safeId}')" ondragend="handleDragEnd(event)"` : '';
+
         return `
-          <div class="relative">
+          <div class="relative bookmark-row" data-id="${safeId}" ${draggableAttr}>
             <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4 relative">
+              ${dragHandleHtml}
               ${leftIconHtml}
               ${centerTitleHtml}
               ${rightActionHtml}
@@ -556,9 +757,87 @@
       }).join('');
     }
 
-    function openUnlockModal(id, title) {
+    function handleDragStart(e, id) {
+      draggedBookmarkId = id;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+      e.currentTarget.classList.add('dragging-card');
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const rect = e.currentTarget.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
+      if (e.clientY < midY) {
+        e.currentTarget.classList.add('drag-over-top');
+      } else {
+        e.currentTarget.classList.add('drag-over-bottom');
+      }
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
+    }
+
+    function handleDragEnd(e) {
+      document.querySelectorAll('.bookmark-row').forEach(el => {
+        el.classList.remove('dragging-card', 'drag-over-top', 'drag-over-bottom');
+      });
+    }
+
+    async function handleDrop(e, targetId) {
+      e.preventDefault();
+      const rect = e.currentTarget.getBoundingClientRect();
+      const insertAfter = e.clientY >= rect.top + rect.height / 2;
+      handleDragEnd(e);
+
+      if (!draggedBookmarkId || draggedBookmarkId === targetId) return;
+
+      const fromIndex = allBookmarks.findIndex(b => b.id === draggedBookmarkId);
+      if (fromIndex === -1) return;
+
+      const [movedItem] = allBookmarks.splice(fromIndex, 1);
+      let toIndex = allBookmarks.findIndex(b => b.id === targetId);
+      if (toIndex === -1) {
+        allBookmarks.push(movedItem);
+      } else {
+        if (insertAfter) toIndex += 1;
+        allBookmarks.splice(toIndex, 0, movedItem);
+      }
+
+      renderBookmarks();
+
+      if (!authUser) return;
+      const orderedIds = allBookmarks.map(b => b.id);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'reorder',
+            orderedIds: orderedIds,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status !== 'success') {
+          alert('排序儲存失敗：' + result.message);
+          await fetchBookmarks();
+        }
+      } catch {
+        alert('排序同步連線失敗，將重新載入原順序。');
+        await fetchBookmarks();
+      }
+    }
+
+    function openUnlockModal(id) {
+      const item = allBookmarks.find(b => b.id === id);
+      if (!item) return;
       document.getElementById('unlockBookmarkId').value = id;
-      document.getElementById('unlockTargetTitle').textContent = title;
+      document.getElementById('unlockTargetTitle').textContent = item.title;
       document.getElementById('unlockPasswordInput').value = '';
       document.getElementById('unlockModal').classList.remove('hidden');
       document.getElementById('unlockModal').classList.add('flex');
@@ -579,8 +858,6 @@
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
 
-      const newWin = window.open('', '_blank');
-
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
@@ -595,18 +872,18 @@
 
         if (result.status === 'success' && result.url) {
           closeUnlockModal();
-          if (newWin) {
-            newWin.location.href = result.url;
-          } else {
-            window.location.href = result.url;
-          }
+          const a = document.createElement('a');
+          a.href = result.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
         } else {
-          if (newWin) newWin.close();
           alert(result.message || '密碼錯誤');
           document.getElementById('unlockPasswordInput').select();
         }
       } catch (err) {
-        if (newWin) newWin.close();
         alert('驗證連線失敗，請檢查網路狀態。');
       } finally {
         btn.disabled = false;
@@ -631,11 +908,19 @@
       document.getElementById('menuBackdrop').classList.add('hidden');
     }
 
-    function copySingleLink(url) {
+    function copySingleLink(id) {
       closeAllMenus();
-      navigator.clipboard.writeText(url).then(() => {
+      const item = allBookmarks.find(b => b.id === id);
+      if (!item || !item.url) return;
+      navigator.clipboard.writeText(item.url).then(() => {
         alert('已複製該網站連結！');
       });
+    }
+
+    function openEditById(id) {
+      const item = allBookmarks.find(b => b.id === id);
+      if (!item) return;
+      openBookmarkModal('edit', item);
     }
 
     async function openBookmarkModal(mode, item = null) {
@@ -687,6 +972,7 @@
         document.getElementById('bookmarkId').value = '';
         document.getElementById('inputUrl').value = '';
         document.getElementById('inputTitle').value = '';
+        document.getElementById('inputCategory').value = currentCategory !== '全部' ? currentCategory : '常用資源';
         document.getElementById('inputDesc').value = '';
         document.getElementById('inputAuthor').value = authUser.name || '';
         document.getElementById('inputBookmarkPassword').value = '';
@@ -710,12 +996,13 @@
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 儲存中...';
 
+      const catVal = document.getElementById('inputCategory').value.trim() || '常用資源';
       const payload = {
         action: document.getElementById('formAction').value,
         id: document.getElementById('bookmarkId').value,
         url: document.getElementById('inputUrl').value.trim(),
         title: document.getElementById('inputTitle').value.trim(),
-        category: document.getElementById('inputCategory').value.trim() || '常用資源',
+        category: catVal,
         description: document.getElementById('inputDesc').value.trim(),
         author: document.getElementById('inputAuthor').value.trim() || authUser.name,
         bookmarkPassword: document.getElementById('inputBookmarkPassword').value.trim(),
@@ -752,10 +1039,12 @@
       }
     }
 
-    async function deleteBookmark(id, title) {
+    async function deleteBookmarkById(id) {
       if (!authUser) return;
       closeAllMenus();
-      if (!confirm(`確定要刪除「${title}」嗎？`)) return;
+      const item = allBookmarks.find(b => b.id === id);
+      if (!item) return;
+      if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
 
       try {
         const res = await fetch(API_URL, {
