@@ -23,9 +23,6 @@
       transform: translateY(-2px) scale(1.01);
       box-shadow: 0 8px 20px -4px rgba(13, 43, 82, 0.12);
     }
-    .link-card:active {
-      transform: scale(0.99);
-    }
     .dragging-card {
       opacity: 0.45;
       transform: scale(0.98);
@@ -160,6 +157,10 @@
     </div>
 
     <main id="bookmarkList" class="space-y-3.5"></main>
+
+    <div class="text-center mt-8 text-[11px] font-bold text-[#0d2b52]/40">
+      ShjhsTech Bookmarks v2.4
+    </div>
   </div>
 
   <div id="shareModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
@@ -351,7 +352,7 @@
     let allCategories = ['常用資源'];
     let currentCategory = '全部';
     let authUser = null;
-    let draggedBookmarkId = null;
+    let draggedBookmarkIndex = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       restoreAuthSession();
@@ -655,7 +656,8 @@
         dragHint.classList.toggle('hidden', !canDragReorder);
       }
 
-      const filtered = allBookmarks.filter(item => {
+      const indexedList = allBookmarks.map((item, idx) => ({ item, idx }));
+      const filtered = indexedList.filter(({ item }) => {
         const matchCat = currentCategory === '全部' || item.category === currentCategory;
         const matchKw = !keyword || 
           item.title.toLowerCase().includes(keyword) || 
@@ -674,20 +676,19 @@
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
 
-      list.innerHTML = filtered.map((item) => {
-        const safeId = escapeHtml(item.id);
+      list.innerHTML = filtered.map(({ item, idx }) => {
         const isLocked = item.isProtected === true;
         const domain = isLocked ? '' : getDomain(item.url);
         const faviconUrl = isLocked ? '' : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
         
         const dragHandleHtml = canDragReorder ? `
-          <div draggable="true" ondragstart="handleDragStart(event, '${safeId}')" ondragend="handleDragEnd(event)" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0" title="按住上下拖拉調整順序">
+          <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0" title="按住上下拖拉調整順序">
             <i class="fa-solid fa-grip-vertical text-base"></i>
           </div>
         ` : '';
 
         const leftIconHtml = isLocked ? `
-          <button type="button" onclick="openUnlockModal('${safeId}')" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500">
+          <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500">
             <i class="fa-solid fa-shield-halved text-lg"></i>
           </button>
         ` : `
@@ -697,7 +698,7 @@
         `;
 
         const centerTitleHtml = isLocked ? `
-          <button type="button" onclick="openUnlockModal('${safeId}')" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
+          <button type="button" onclick="openUnlockModal(${idx})" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
             <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words flex items-center justify-center gap-1.5 flex-wrap">
               <span>${escapeHtml(item.title)}</span>
               <span class="text-[11px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-1">
@@ -717,34 +718,34 @@
         `;
 
         const rightActionHtml = isLoggedIn ? `
-          <button type="button" onclick="toggleCardMenu(event, '${safeId}')" title="編輯或刪除"
+          <button type="button" onclick="toggleCardMenu(event, ${idx})" title="編輯或刪除"
             class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition">
             <i class="fa-solid fa-ellipsis-vertical"></i>
           </button>
         ` : `<div class="w-10 h-10 shrink-0"></div>`;
 
         const copyOptionHtml = !isLocked ? `
-          <button type="button" onclick="copySingleLink('${safeId}')" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
+          <button type="button" onclick="copySingleLink(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
             <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
           </button>
         ` : '';
 
         const dropdownMenuHtml = isLoggedIn ? `
-          <div id="menu-${safeId}" onclick="event.stopPropagation()" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-50 text-sm font-bold text-slate-700">
+          <div id="menu-idx-${idx}" onclick="event.stopPropagation()" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-50 text-sm font-bold text-slate-700">
             ${copyOptionHtml}
-            <button type="button" onclick="openEditById('${safeId}')" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
+            <button type="button" onclick="openEditByIndex(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
               <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
             </button>
-            <button type="button" onclick="deleteBookmarkById('${safeId}')" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
+            <button type="button" onclick="deleteBookmarkByIndex(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
               <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
             </button>
           </div>
         ` : '';
 
-        const dropZoneAttr = canDragReorder ? `ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, '${safeId}')"` : '';
+        const dropZoneAttr = canDragReorder ? `ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})"` : '';
 
         return `
-          <div id="row-${safeId}" class="relative bookmark-row" data-id="${safeId}" ${dropZoneAttr}>
+          <div id="row-idx-${idx}" class="relative bookmark-row" ${dropZoneAttr}>
             <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4 relative">
               ${dragHandleHtml}
               ${leftIconHtml}
@@ -757,11 +758,11 @@
       }).join('');
     }
 
-    function handleDragStart(e, id) {
-      draggedBookmarkId = id;
+    function handleDragStart(e, idx) {
+      draggedBookmarkIndex = idx;
       e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', id);
-      const row = document.getElementById(`row-${id}`);
+      e.dataTransfer.setData('text/plain', String(idx));
+      const row = document.getElementById(`row-idx-${idx}`);
       if (row) row.classList.add('dragging-card');
     }
 
@@ -788,25 +789,19 @@
       });
     }
 
-    async function handleDrop(e, targetId) {
+    async function handleDrop(e, targetIdx) {
       e.preventDefault();
       const rect = e.currentTarget.getBoundingClientRect();
       const insertAfter = e.clientY >= rect.top + rect.height / 2;
       handleDragEnd();
 
-      if (!draggedBookmarkId || draggedBookmarkId === targetId) return;
+      if (draggedBookmarkIndex === null || draggedBookmarkIndex === targetIdx) return;
 
-      const fromIndex = allBookmarks.findIndex(b => b.id === draggedBookmarkId);
-      if (fromIndex === -1) return;
-
-      const [movedItem] = allBookmarks.splice(fromIndex, 1);
-      let toIndex = allBookmarks.findIndex(b => b.id === targetId);
-      if (toIndex === -1) {
-        allBookmarks.push(movedItem);
-      } else {
-        if (insertAfter) toIndex += 1;
-        allBookmarks.splice(toIndex, 0, movedItem);
-      }
+      const [movedItem] = allBookmarks.splice(draggedBookmarkIndex, 1);
+      let adjustedTarget = targetIdx > draggedBookmarkIndex ? targetIdx - 1 : targetIdx;
+      if (insertAfter) adjustedTarget += 1;
+      allBookmarks.splice(adjustedTarget, 0, movedItem);
+      draggedBookmarkIndex = null;
 
       renderBookmarks();
 
@@ -834,10 +829,10 @@
       }
     }
 
-    function openUnlockModal(id) {
-      const item = allBookmarks.find(b => b.id === id);
+    function openUnlockModal(idx) {
+      const item = allBookmarks[idx];
       if (!item) return;
-      document.getElementById('unlockBookmarkId').value = id;
+      document.getElementById('unlockBookmarkId').value = item.id;
       document.getElementById('unlockTargetTitle').textContent = item.title;
       document.getElementById('unlockPasswordInput').value = '';
       document.getElementById('unlockModal').classList.remove('hidden');
@@ -892,10 +887,10 @@
       }
     }
 
-    function toggleCardMenu(e, id) {
+    function toggleCardMenu(e, idx) {
       e.stopPropagation();
-      const target = document.getElementById(`menu-${id}`);
-      const row = document.getElementById(`row-${id}`);
+      const target = document.getElementById(`menu-idx-${idx}`);
+      const row = document.getElementById(`row-idx-${idx}`);
       if (!target) return;
       const isHidden = target.classList.contains('hidden');
       closeAllMenus();
@@ -912,19 +907,31 @@
       document.getElementById('menuBackdrop').classList.add('hidden');
     }
 
-    function copySingleLink(id) {
+    function copySingleLink(idx) {
       closeAllMenus();
-      const item = allBookmarks.find(b => b.id === id);
-      if (!item || !item.url) return;
-      navigator.clipboard.writeText(item.url).then(() => {
-        alert('已複製該網站連結！');
-      });
+      const item = allBookmarks[idx];
+      if (!item || !item.url) {
+        alert('無法取得此書籤網址');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(item.url).then(() => {
+          alert('已複製該網站連結！');
+        }).catch(() => {
+          prompt('請手動複製以下網址：', item.url);
+        });
+      } else {
+        prompt('請手動複製以下網址：', item.url);
+      }
     }
 
-    function openEditById(id) {
+    function openEditByIndex(idx) {
       closeAllMenus();
-      const item = allBookmarks.find(b => b.id === id);
-      if (!item) return;
+      const item = allBookmarks[idx];
+      if (!item) {
+        alert('找不到該筆書籤資料');
+        return;
+      }
       openBookmarkModal('edit', item);
     }
 
@@ -1044,11 +1051,14 @@
       }
     }
 
-    async function deleteBookmarkById(id) {
+    async function deleteBookmarkByIndex(idx) {
       if (!authUser) return;
       closeAllMenus();
-      const item = allBookmarks.find(b => b.id === id);
-      if (!item) return;
+      const item = allBookmarks[idx];
+      if (!item) {
+        alert('找不到該筆書籤資料');
+        return;
+      }
       if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
 
       try {
@@ -1057,7 +1067,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({ 
             action: 'delete', 
-            id: id, 
+            id: item.id, 
             username: authUser.username, 
             password: authUser.password 
           })
