@@ -155,7 +155,7 @@
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v3.0
+      ShjhsTech Bookmarks v3.1
     </div>
   </div>
 
@@ -315,8 +315,14 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">分類標籤（可自訂輸入）</label>
-            <input type="text" id="inputCategory" list="categorySuggestions" placeholder="選擇或直接輸入新分類" value="常用資源"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+            <div class="relative">
+              <input type="text" id="inputCategory" list="categorySuggestions" oninput="renderModalCategoryChips()" placeholder="選擇或直接輸入新分類" value="常用資源"
+                class="w-full pl-3.5 pr-8 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+              <button type="button" onclick="clearModalCategory()" title="清除內容以顯示全部選項"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <i class="fa-solid fa-circle-xmark text-sm"></i>
+              </button>
+            </div>
             <datalist id="categorySuggestions">
               <option value="常用資源">
             </datalist>
@@ -327,6 +333,8 @@
               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
           </div>
         </div>
+
+        <div id="modalCategoryChips" class="flex flex-wrap gap-1.5 -mt-1"></div>
 
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">存取密碼（選填，留空則公開）</label>
@@ -587,6 +595,7 @@
           }
 
           updateCategoryDatalist();
+          renderModalCategoryChips();
           renderCategories();
           renderBookmarks();
         } else {
@@ -606,6 +615,43 @@
       const dl = document.getElementById('categorySuggestions');
       if (!dl) return;
       dl.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c.name)}">`).join('');
+    }
+
+    function renderModalCategoryChips() {
+      const container = document.getElementById('modalCategoryChips');
+      const input = document.getElementById('inputCategory');
+      if (!container || !input) return;
+      const currentVal = input.value.trim();
+
+      container.innerHTML = allCategories.map(c => {
+        const isSelected = c.name === currentVal;
+        const btnClass = isSelected
+          ? 'bg-[#0d2b52] text-white border-[#0d2b52]'
+          : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-sky-50 hover:text-sky-700 hover:border-sky-200';
+        return `
+          <button type="button" onclick="pickModalCategory('${escapeHtml(c.name)}')"
+            class="px-2.5 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${btnClass}">
+            ${escapeHtml(c.name)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function pickModalCategory(name) {
+      const input = document.getElementById('inputCategory');
+      if (input) {
+        input.value = name;
+        renderModalCategoryChips();
+      }
+    }
+
+    function clearModalCategory() {
+      const input = document.getElementById('inputCategory');
+      if (input) {
+        input.value = '';
+        input.focus();
+        renderModalCategoryChips();
+      }
     }
 
     function renderCategories() {
@@ -716,6 +762,7 @@
           }
           currentCategory = '全部';
           updateCategoryDatalist();
+          renderModalCategoryChips();
           renderCategories();
           renderBookmarks();
           closeCategoryModal();
@@ -1156,6 +1203,7 @@
         document.getElementById('inputDesc').value = item.description;
         document.getElementById('inputAuthor').value = item.author;
         inputBookmarkPassword.value = '';
+        renderModalCategoryChips();
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -1188,6 +1236,7 @@
         document.getElementById('inputDesc').value = '';
         document.getElementById('inputAuthor').value = authUser.name || '';
         inputBookmarkPassword.value = '';
+        renderModalCategoryChips();
         modal.classList.remove('hidden');
         modal.classList.add('flex');
       }
