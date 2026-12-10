@@ -85,14 +85,14 @@
   <div class="relative z-10 max-w-xl mx-auto px-4 pt-6 pb-28">
     <div class="flex items-center justify-between mb-2">
       <div id="leftActionArea" class="flex items-center gap-2">
-        <button onclick="openLoginModal()" id="loginBtn"
-          class="h-11 px-4 rounded-full bg-white/90 hover:bg-white text-[#0d2b52] font-bold text-sm shadow-sm backdrop-blur-sm flex items-center gap-2 transition active:scale-95">
+        <button type="button" onclick="openLoginModal()" id="loginBtn"
+          class="h-11 px-4 rounded-full bg-white/90 hover:bg-white text-[#0d2b52] font-bold text-sm shadow-sm backdrop-blur-sm flex items-center gap-2 transition active:scale-95 cursor-pointer">
           <i class="fa-solid fa-right-to-bracket text-sky-600"></i>
           <span>登入</span>
         </button>
 
-        <button onclick="openBookmarkModal('add')" id="addBtn"
-          class="hidden h-11 px-4 rounded-full bg-[#0d2b52] hover:bg-sky-800 text-white font-bold text-sm shadow-md flex items-center gap-2 transition active:scale-95">
+        <button type="button" onclick="openBookmarkModal('add')" id="addBtn"
+          class="hidden h-11 px-4 rounded-full bg-[#0d2b52] hover:bg-sky-800 text-white font-bold text-sm shadow-md flex items-center gap-2 transition active:scale-95 cursor-pointer">
           <i class="fa-solid fa-plus"></i>
           <span>新增書籤</span>
         </button>
@@ -103,18 +103,18 @@
           <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span id="userDisplayName"></span>
         </span>
 
-        <button onclick="fetchBookmarks()" title="重新同步雲端試算表"
-          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
+        <button type="button" onclick="fetchBookmarks()" title="重新同步雲端試算表"
+          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
           <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
         </button>
 
-        <button onclick="openShareModal()" title="顯示網址與 QR Code 分享"
-          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
+        <button type="button" onclick="openShareModal()" title="顯示網址與 QR Code 分享"
+          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
           <i class="fa-solid fa-arrow-up-from-bracket"></i>
         </button>
 
-        <button onclick="logout()" id="logoutBtn" title="登出管理模式"
-          class="hidden w-11 h-11 rounded-full bg-white/85 hover:bg-red-50 text-slate-500 hover:text-red-600 shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90">
+        <button type="button" onclick="logout()" id="logoutBtn" title="登出管理模式"
+          class="hidden w-11 h-11 rounded-full bg-white/85 hover:bg-red-50 text-slate-500 hover:text-red-600 shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
           <i class="fa-solid fa-right-from-bracket"></i>
         </button>
       </div>
@@ -159,15 +159,27 @@
     <main id="bookmarkList" class="space-y-3.5"></main>
 
     <div class="text-center mt-8 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v2.4
+      ShjhsTech Bookmarks v2.5
     </div>
+  </div>
+
+  <div id="globalCardMenu" class="hidden fixed bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 w-40 z-[9999] text-sm font-bold text-slate-700">
+    <button type="button" id="menuBtnCopy" onclick="handleGlobalCopy()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
+      <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
+    </button>
+    <button type="button" id="menuBtnEdit" onclick="handleGlobalEdit()" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5 cursor-pointer">
+      <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
+    </button>
+    <button type="button" id="menuBtnDelete" onclick="handleGlobalDelete()" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5 cursor-pointer">
+      <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
+    </button>
   </div>
 
   <div id="shareModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-qrcode text-sky-600 mr-2"></i>分享資源頁面</h2>
-        <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -179,7 +191,7 @@
         <p class="text-xs font-bold text-slate-500 mb-2">掃描 QR Code 或複製下方公開網址分享</p>
         <div class="w-full flex items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200">
           <input type="text" id="shareUrlInput" readonly class="flex-1 bg-transparent text-xs font-bold text-[#0d2b52] outline-none px-1">
-          <button type="button" onclick="copyShareUrlFromModal()" class="px-3 py-1.5 bg-[#0d2b52] hover:bg-sky-800 text-white text-xs font-bold rounded-lg transition shrink-0">
+          <button type="button" onclick="copyShareUrlFromModal()" class="px-3 py-1.5 bg-[#0d2b52] hover:bg-sky-800 text-white text-xs font-bold rounded-lg transition shrink-0 cursor-pointer">
             複製網址
           </button>
         </div>
@@ -191,7 +203,7 @@
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-folder-plus text-sky-600 mr-2"></i>新增分類標籤</h2>
-        <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -203,8 +215,8 @@
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
-          <button type="submit" id="addCatSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition">
+          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
+          <button type="submit" id="addCatSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition cursor-pointer">
             建立分類
           </button>
         </div>
@@ -216,7 +228,7 @@
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-lock text-amber-500 mr-2"></i>受保護的書籤</h2>
-        <button onclick="closeUnlockModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeUnlockModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -231,8 +243,8 @@
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeUnlockModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
-          <button type="submit" id="unlockSubmitBtn" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow transition flex items-center gap-2">
+          <button type="button" onclick="closeUnlockModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
+          <button type="submit" id="unlockSubmitBtn" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
             <i class="fa-solid fa-unlock-keyhole"></i>
             <span>解鎖並前往</span>
           </button>
@@ -245,7 +257,7 @@
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-user-shield text-sky-600 mr-1.5"></i>共編帳號登入</h2>
-        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -264,8 +276,8 @@
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeLoginModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
-          <button type="submit" id="loginSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2">
+          <button type="button" onclick="closeLoginModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
+          <button type="submit" id="loginSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
             <span>確認登入</span>
           </button>
         </div>
@@ -283,7 +295,7 @@
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h2 id="modalTitle" class="text-lg font-black text-[#0d2b52]">新增書籤按鈕</h2>
-        <button onclick="closeBookmarkModal()" class="text-slate-400 hover:text-slate-600 p-1">
+        <button type="button" onclick="closeBookmarkModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -333,16 +345,14 @@
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeBookmarkModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition">取消</button>
-          <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2">
+          <button type="button" onclick="closeBookmarkModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
+          <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
             <span>儲存按鈕</span>
           </button>
         </div>
       </form>
     </div>
   </div>
-
-  <div id="menuBackdrop" onclick="closeAllMenus()" class="fixed inset-0 z-20 hidden"></div>
 
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
@@ -353,6 +363,7 @@
     let currentCategory = '全部';
     let authUser = null;
     let draggedBookmarkIndex = null;
+    let activeMenuIndex = null;
 
     document.addEventListener('DOMContentLoaded', () => {
       restoreAuthSession();
@@ -360,6 +371,19 @@
       fetchBookmarks();
       setInterval(checkAuthExpiration, 5000);
     });
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('globalCardMenu');
+      if (menu && !menu.classList.contains('hidden')) {
+        if (!menu.contains(e.target) && !e.target.closest('.card-menu-trigger')) {
+          closeAllMenus();
+        }
+      }
+    });
+
+    window.addEventListener('scroll', () => {
+      closeAllMenus();
+    }, { passive: true });
 
     function restoreAuthSession() {
       const savedAuth = localStorage.getItem('shjhs_bm_auth');
@@ -478,6 +502,7 @@
       if (confirm('確定要登出管理模式嗎？')) {
         authUser = null;
         localStorage.removeItem('shjhs_bm_auth');
+        closeAllMenus();
         updateAuthUI();
       }
     }
@@ -507,6 +532,7 @@
     }
 
     async function fetchBookmarks() {
+      closeAllMenus();
       const loading = document.getElementById('loadingState');
       const icon = document.getElementById('refreshIcon');
       
@@ -561,8 +587,8 @@
           ? 'bg-[#0d2b52] text-white shadow-sm' 
           : 'bg-white/75 text-[#0d2b52] hover:bg-white';
         return `
-          <button onclick="selectCategory('${escapeHtml(cat)}')" 
-            class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition ${activeClass}">
+          <button type="button" onclick="selectCategory('${escapeHtml(cat)}')" 
+            class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${activeClass}">
             ${escapeHtml(cat)}
           </button>
         `;
@@ -570,8 +596,8 @@
 
       if (isLoggedIn) {
         html += `
-          <button onclick="openCategoryModal()" title="新增分類標籤"
-            class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition flex items-center gap-1">
+          <button type="button" onclick="openCategoryModal()" title="新增分類標籤"
+            class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition flex items-center gap-1 cursor-pointer">
             <i class="fa-solid fa-plus"></i><span>分類</span>
           </button>
         `;
@@ -581,6 +607,7 @@
     }
 
     function selectCategory(cat) {
+      closeAllMenus();
       currentCategory = cat;
       renderCategories();
       renderBookmarks();
@@ -645,6 +672,7 @@
     }
 
     function renderBookmarks() {
+      closeAllMenus();
       const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const list = document.getElementById('bookmarkList');
       const emptyState = document.getElementById('emptyState');
@@ -688,7 +716,7 @@
         ` : '';
 
         const leftIconHtml = isLocked ? `
-          <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500">
+          <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500 cursor-pointer">
             <i class="fa-solid fa-shield-halved text-lg"></i>
           </button>
         ` : `
@@ -718,47 +746,119 @@
         `;
 
         const rightActionHtml = isLoggedIn ? `
-          <button type="button" onclick="toggleCardMenu(event, ${idx})" title="編輯或刪除"
-            class="w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition">
-            <i class="fa-solid fa-ellipsis-vertical"></i>
+          <button type="button" onclick="openGlobalMenu(event, ${idx})" title="編輯或刪除"
+            class="card-menu-trigger w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition cursor-pointer">
+            <i class="fa-solid fa-ellipsis-vertical pointer-events-none"></i>
           </button>
         ` : `<div class="w-10 h-10 shrink-0"></div>`;
-
-        const copyOptionHtml = !isLocked ? `
-          <button type="button" onclick="copySingleLink(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-slate-50 flex items-center gap-2.5">
-            <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
-          </button>
-        ` : '';
-
-        const dropdownMenuHtml = isLoggedIn ? `
-          <div id="menu-idx-${idx}" onclick="event.stopPropagation()" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-50 text-sm font-bold text-slate-700">
-            ${copyOptionHtml}
-            <button type="button" onclick="openEditByIndex(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
-              <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
-            </button>
-            <button type="button" onclick="deleteBookmarkByIndex(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5">
-              <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
-            </button>
-          </div>
-        ` : '';
 
         const dropZoneAttr = canDragReorder ? `ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})"` : '';
 
         return `
-          <div id="row-idx-${idx}" class="relative bookmark-row" ${dropZoneAttr}>
-            <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4 relative">
+          <div id="row-idx-${idx}" class="bookmark-row" ${dropZoneAttr}>
+            <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4">
               ${dragHandleHtml}
               ${leftIconHtml}
               ${centerTitleHtml}
               ${rightActionHtml}
             </div>
-            ${dropdownMenuHtml}
           </div>
         `;
       }).join('');
     }
 
+    function openGlobalMenu(e, idx) {
+      e.preventDefault();
+      e.stopPropagation();
+      const menu = document.getElementById('globalCardMenu');
+      const item = allBookmarks[idx];
+      if (!menu || !item) return;
+
+      if (activeMenuIndex === idx && !menu.classList.contains('hidden')) {
+        closeAllMenus();
+        return;
+      }
+
+      activeMenuIndex = idx;
+      const copyBtn = document.getElementById('menuBtnCopy');
+      if (copyBtn) {
+        copyBtn.classList.toggle('hidden', item.isProtected === true);
+      }
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const menuWidth = 160;
+      const leftPos = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
+      const topPos = Math.min(window.innerHeight - 150, rect.bottom + 6);
+
+      menu.style.left = `${leftPos}px`;
+      menu.style.top = `${topPos}px`;
+      menu.classList.remove('hidden');
+    }
+
+    function closeAllMenus() {
+      const menu = document.getElementById('globalCardMenu');
+      if (menu) menu.classList.add('hidden');
+      activeMenuIndex = null;
+    }
+
+    function handleGlobalCopy() {
+      const idx = activeMenuIndex;
+      closeAllMenus();
+      if (idx === null || !allBookmarks[idx]) return;
+      const item = allBookmarks[idx];
+      if (!item.url) {
+        alert('無法取得此書籤網址');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(item.url).then(() => {
+          alert('已複製該網站連結！');
+        }).catch(() => {
+          prompt('請手動複製以下網址：', item.url);
+        });
+      } else {
+        prompt('請手動複製以下網址：', item.url);
+      }
+    }
+
+    function handleGlobalEdit() {
+      const idx = activeMenuIndex;
+      closeAllMenus();
+      if (idx === null || !allBookmarks[idx]) return;
+      openBookmarkModal('edit', allBookmarks[idx]);
+    }
+
+    async function handleGlobalDelete() {
+      const idx = activeMenuIndex;
+      closeAllMenus();
+      if (idx === null || !allBookmarks[idx] || !authUser) return;
+      const item = allBookmarks[idx];
+      if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ 
+            action: 'delete', 
+            id: item.id, 
+            username: authUser.username, 
+            password: authUser.password 
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          await fetchBookmarks();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('刪除失敗，請稍後再試。');
+      }
+    }
+
     function handleDragStart(e, idx) {
+      closeAllMenus();
       draggedBookmarkIndex = idx;
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', String(idx));
@@ -887,54 +987,6 @@
       }
     }
 
-    function toggleCardMenu(e, idx) {
-      e.stopPropagation();
-      const target = document.getElementById(`menu-idx-${idx}`);
-      const row = document.getElementById(`row-idx-${idx}`);
-      if (!target) return;
-      const isHidden = target.classList.contains('hidden');
-      closeAllMenus();
-      if (isHidden) {
-        if (row) row.classList.add('z-40');
-        target.classList.remove('hidden');
-        document.getElementById('menuBackdrop').classList.remove('hidden');
-      }
-    }
-
-    function closeAllMenus() {
-      document.querySelectorAll('.bookmark-row').forEach(el => el.classList.remove('z-40'));
-      document.querySelectorAll('.card-menu').forEach(el => el.classList.add('hidden'));
-      document.getElementById('menuBackdrop').classList.add('hidden');
-    }
-
-    function copySingleLink(idx) {
-      closeAllMenus();
-      const item = allBookmarks[idx];
-      if (!item || !item.url) {
-        alert('無法取得此書籤網址');
-        return;
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(item.url).then(() => {
-          alert('已複製該網站連結！');
-        }).catch(() => {
-          prompt('請手動複製以下網址：', item.url);
-        });
-      } else {
-        prompt('請手動複製以下網址：', item.url);
-      }
-    }
-
-    function openEditByIndex(idx) {
-      closeAllMenus();
-      const item = allBookmarks[idx];
-      if (!item) {
-        alert('找不到該筆書籤資料');
-        return;
-      }
-      openBookmarkModal('edit', item);
-    }
-
     async function openBookmarkModal(mode, item = null) {
       if (!authUser) {
         openLoginModal();
@@ -1048,38 +1100,6 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = originalHtml;
-      }
-    }
-
-    async function deleteBookmarkByIndex(idx) {
-      if (!authUser) return;
-      closeAllMenus();
-      const item = allBookmarks[idx];
-      if (!item) {
-        alert('找不到該筆書籤資料');
-        return;
-      }
-      if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
-
-      try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ 
-            action: 'delete', 
-            id: item.id, 
-            username: authUser.username, 
-            password: authUser.password 
-          })
-        });
-        const result = await res.json();
-        if (result.status === 'success') {
-          await fetchBookmarks();
-        } else {
-          alert(result.message);
-        }
-      } catch (err) {
-        alert('刪除失敗，請稍後再試。');
       }
     }
 
