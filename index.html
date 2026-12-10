@@ -278,7 +278,7 @@
     </div>
   </div>
 
-  <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+  <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
         <h2 id="modalTitle" class="text-lg font-black text-[#0d2b52]">新增書籤按鈕</h2>
@@ -674,14 +674,14 @@
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
 
-      list.innerHTML = filtered.map((item, idx) => {
+      list.innerHTML = filtered.map((item) => {
         const safeId = escapeHtml(item.id);
         const isLocked = item.isProtected === true;
         const domain = isLocked ? '' : getDomain(item.url);
         const faviconUrl = isLocked ? '' : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
         
         const dragHandleHtml = canDragReorder ? `
-          <div class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0" title="按住上下拖拉調整順序">
+          <div draggable="true" ondragstart="handleDragStart(event, '${safeId}')" ondragend="handleDragEnd(event)" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0" title="按住上下拖拉調整順序">
             <i class="fa-solid fa-grip-vertical text-base"></i>
           </div>
         ` : '';
@@ -730,7 +730,7 @@
         ` : '';
 
         const dropdownMenuHtml = isLoggedIn ? `
-          <div id="menu-${safeId}" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-30 text-sm font-bold text-slate-700">
+          <div id="menu-${safeId}" onclick="event.stopPropagation()" class="card-menu hidden absolute right-3 top-14 bg-white rounded-2xl shadow-xl border border-slate-100 py-1.5 w-40 z-50 text-sm font-bold text-slate-700">
             ${copyOptionHtml}
             <button type="button" onclick="openEditById('${safeId}')" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5">
               <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
@@ -741,10 +741,10 @@
           </div>
         ` : '';
 
-        const draggableAttr = canDragReorder ? `draggable="true" ondragstart="handleDragStart(event, '${safeId}')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, '${safeId}')" ondragend="handleDragEnd(event)"` : '';
+        const dropZoneAttr = canDragReorder ? `ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, '${safeId}')"` : '';
 
         return `
-          <div class="relative bookmark-row" data-id="${safeId}" ${draggableAttr}>
+          <div id="row-${safeId}" class="relative bookmark-row" data-id="${safeId}" ${dropZoneAttr}>
             <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4 relative">
               ${dragHandleHtml}
               ${leftIconHtml}
@@ -761,7 +761,8 @@
       draggedBookmarkId = id;
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', id);
-      e.currentTarget.classList.add('dragging-card');
+      const row = document.getElementById(`row-${id}`);
+      if (row) row.classList.add('dragging-card');
     }
 
     function handleDragOver(e) {
@@ -781,7 +782,7 @@
       e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
     }
 
-    function handleDragEnd(e) {
+    function handleDragEnd() {
       document.querySelectorAll('.bookmark-row').forEach(el => {
         el.classList.remove('dragging-card', 'drag-over-top', 'drag-over-bottom');
       });
@@ -791,7 +792,7 @@
       e.preventDefault();
       const rect = e.currentTarget.getBoundingClientRect();
       const insertAfter = e.clientY >= rect.top + rect.height / 2;
-      handleDragEnd(e);
+      handleDragEnd();
 
       if (!draggedBookmarkId || draggedBookmarkId === targetId) return;
 
@@ -894,16 +895,19 @@
     function toggleCardMenu(e, id) {
       e.stopPropagation();
       const target = document.getElementById(`menu-${id}`);
+      const row = document.getElementById(`row-${id}`);
       if (!target) return;
       const isHidden = target.classList.contains('hidden');
       closeAllMenus();
       if (isHidden) {
+        if (row) row.classList.add('z-40');
         target.classList.remove('hidden');
         document.getElementById('menuBackdrop').classList.remove('hidden');
       }
     }
 
     function closeAllMenus() {
+      document.querySelectorAll('.bookmark-row').forEach(el => el.classList.remove('z-40'));
       document.querySelectorAll('.card-menu').forEach(el => el.classList.add('hidden'));
       document.getElementById('menuBackdrop').classList.add('hidden');
     }
@@ -918,6 +922,7 @@
     }
 
     function openEditById(id) {
+      closeAllMenus();
       const item = allBookmarks.find(b => b.id === id);
       if (!item) return;
       openBookmarkModal('edit', item);
