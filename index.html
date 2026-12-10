@@ -13,6 +13,7 @@
       font-family: 'Noto Sans TC', sans-serif;
       background-color: #d6effa;
       overflow-x: hidden;
+      transition: background-color 0.3s ease;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -124,6 +125,11 @@
           <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span id="userDisplayName"></span>
         </span>
 
+        <button type="button" onclick="openSettingsModal()" id="settingsBtn" title="網站外觀與系統設定"
+          class="hidden w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+
         <button type="button" onclick="fetchBookmarks()" title="重新同步雲端試算表"
           class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
           <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
@@ -145,11 +151,11 @@
       <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-b from-amber-300 via-orange-500 to-red-600 p-1.5 shadow-lg mb-4 flex items-center justify-center relative">
         <div class="w-full h-full rounded-full bg-amber-50 flex flex-col items-center justify-center border-2 border-amber-300 overflow-hidden">
           <i class="fa-solid fa-robot text-3xl text-orange-600 mb-0.5"></i>
-          <span class="text-[11px] font-black tracking-tighter text-emerald-700 bg-emerald-100 px-1.5 rounded-full">ShjhsTech</span>
+          <span id="siteBadgeText" class="text-[11px] font-black tracking-tighter text-emerald-700 bg-emerald-100 px-1.5 rounded-full">ShjhsTech</span>
         </div>
       </div>
 
-      <h1 class="text-2xl sm:text-[26px] font-black text-[#0d2b52] tracking-wide drop-shadow-sm">
+      <h1 id="siteMainTitle" class="text-2xl sm:text-[26px] font-black text-[#0d2b52] tracking-wide drop-shadow-sm">
         115學年度三峽國中科技領域
       </h1>
 
@@ -169,14 +175,14 @@
     </div>
 
     <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-[#0d2b52]/70 text-center bg-white/60 rounded-2xl p-6">
-      <p class="text-base font-bold">目前還沒有書籤資料</p>
+      <p id="emptyStateTitle" class="text-base font-bold">目前還沒有書籤資料</p>
       <p class="text-xs mt-1">請登入後新增，或直接在 Google 試算表中建立資料即可顯示！</p>
     </div>
 
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v3.4
+      ShjhsTech Bookmarks v3.5
     </div>
   </div>
 
@@ -190,9 +196,88 @@
         </svg>
         <i class="fa-solid fa-xmark text-red-500 text-4xl absolute"></i>
       </div>
-      <p class="text-base font-black text-red-600 leading-relaxed">
+      <p id="passwordErrorMsgText" class="text-base font-black text-red-600 leading-relaxed">
         您所輸入的密碼錯誤，請再試一次!
       </p>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-gear text-sky-600 mr-2"></i>網站系統設定 (Settings)</h2>
+        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveSettingsSubmit(event)" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">書籤上方主體名稱</label>
+          <input type="text" id="setSiteTitle" required
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">頭像徽章文字</label>
+            <input type="text" id="setBadgeText" required
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">背景主題色系</label>
+            <select id="setBgTheme"
+              class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base bg-white">
+              <option value="sky">天空藍 (預設)</option>
+              <option value="mint">薄荷綠</option>
+              <option value="peach">蜜桃橘</option>
+              <option value="lavender">薰衣草紫</option>
+              <option value="slate">簡約灰</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">書籤字體大小</label>
+            <select id="setFontSize"
+              class="w-full px-2.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-sm bg-white">
+              <option value="sm">精巧</option>
+              <option value="base">標準</option>
+              <option value="lg">放大</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">自動登出(分)</label>
+            <input type="number" id="setAutoLogout" min="1" max="120" required
+              class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">錯誤倒數(秒)</label>
+            <input type="number" id="setErrorSeconds" min="1" max="30" required
+              class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">密碼錯誤提示文字</label>
+          <input type="text" id="setPasswordErrorText" required
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-400 outline-none text-base">
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">無書籤資料時提示文字</label>
+          <input type="text" id="setEmptyText" required
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
+          <button type="submit" id="saveSettingsBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition cursor-pointer">
+            儲存設定
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -458,7 +543,25 @@
 
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
-    const AUTO_LOGOUT_MS = 10 * 60 * 1000;
+
+    const THEME_COLORS = {
+      sky: '#d6effa',
+      mint: '#d1fae5',
+      peach: '#ffedd5',
+      lavender: '#ede9fe',
+      slate: '#e2e8f0'
+    };
+
+    let siteSettings = {
+      siteTitle: '115學年度三峽國中科技領域',
+      badgeText: 'ShjhsTech',
+      bgTheme: 'sky',
+      fontSize: 'base',
+      autoLogoutMinutes: '10',
+      errorSeconds: '5',
+      passwordErrorText: '您所輸入的密碼錯誤，請再試一次!',
+      emptyText: '目前還沒有書籤資料'
+    };
 
     let allBookmarks = [];
     let allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
@@ -471,6 +574,7 @@
     let errorToastTimer = null;
 
     document.addEventListener('DOMContentLoaded', () => {
+      applySiteSettings();
       restoreAuthSession();
       updateAuthUI();
       fetchBookmarks();
@@ -490,11 +594,115 @@
       closeAllMenus();
     }, { passive: true });
 
+    function getAutoLogoutMs() {
+      const mins = parseInt(siteSettings.autoLogoutMinutes, 10);
+      return (isNaN(mins) || mins < 1 ? 10 : mins) * 60 * 1000;
+    }
+
+    function getErrorSeconds() {
+      const secs = parseInt(siteSettings.errorSeconds, 10);
+      return isNaN(secs) || secs < 1 ? 5 : secs;
+    }
+
+    function applySiteSettings() {
+      const title = siteSettings.siteTitle || '115學年度三峽國中科技領域';
+      const badge = siteSettings.badgeText || 'ShjhsTech';
+      const bgHex = THEME_COLORS[siteSettings.bgTheme] || THEME_COLORS.sky;
+      const errText = siteSettings.passwordErrorText || '您所輸入的密碼錯誤，請再試一次!';
+      const emptyText = siteSettings.emptyText || '目前還沒有書籤資料';
+
+      document.title = title;
+      const titleEl = document.getElementById('siteMainTitle');
+      if (titleEl) titleEl.textContent = title;
+
+      const badgeEl = document.getElementById('siteBadgeText');
+      if (badgeEl) badgeEl.textContent = badge;
+
+      document.body.style.backgroundColor = bgHex;
+
+      const errEl = document.getElementById('passwordErrorMsgText');
+      if (errEl) errEl.textContent = errText;
+
+      const emptyEl = document.getElementById('emptyStateTitle');
+      if (emptyEl) emptyEl.textContent = emptyText;
+    }
+
+    function openSettingsModal() {
+      if (!authUser) return;
+      document.getElementById('setSiteTitle').value = siteSettings.siteTitle || '';
+      document.getElementById('setBadgeText').value = siteSettings.badgeText || '';
+      document.getElementById('setBgTheme').value = THEME_COLORS[siteSettings.bgTheme] ? siteSettings.bgTheme : 'sky';
+      document.getElementById('setFontSize').value = ['sm', 'base', 'lg'].includes(siteSettings.fontSize) ? siteSettings.fontSize : 'base';
+      document.getElementById('setAutoLogout').value = siteSettings.autoLogoutMinutes || '10';
+      document.getElementById('setErrorSeconds').value = siteSettings.errorSeconds || '5';
+      document.getElementById('setPasswordErrorText').value = siteSettings.passwordErrorText || '';
+      document.getElementById('setEmptyText').value = siteSettings.emptyText || '';
+
+      document.getElementById('settingsModal').classList.remove('hidden');
+      document.getElementById('settingsModal').classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+      document.getElementById('settingsModal').classList.remove('flex');
+    }
+
+    async function handleSaveSettingsSubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+
+      const nextSettings = {
+        siteTitle: document.getElementById('setSiteTitle').value.trim() || '115學年度三峽國中科技領域',
+        badgeText: document.getElementById('setBadgeText').value.trim() || 'ShjhsTech',
+        bgTheme: document.getElementById('setBgTheme').value,
+        fontSize: document.getElementById('setFontSize').value,
+        autoLogoutMinutes: String(Math.max(1, parseInt(document.getElementById('setAutoLogout').value, 10) || 10)),
+        errorSeconds: String(Math.max(1, parseInt(document.getElementById('setErrorSeconds').value, 10) || 5)),
+        passwordErrorText: document.getElementById('setPasswordErrorText').value.trim() || '您所輸入的密碼錯誤，請再試一次!',
+        emptyText: document.getElementById('setEmptyText').value.trim() || '目前還沒有書籤資料'
+      };
+
+      const btn = document.getElementById('saveSettingsBtn');
+      btn.disabled = true;
+      btn.textContent = '儲存中...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'saveSettings',
+            settings: nextSettings,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          siteSettings = Object.assign({}, siteSettings, result.settings || nextSettings);
+          authUser.expiresAt = Date.now() + getAutoLogoutMs();
+          localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
+          applySiteSettings();
+          renderBookmarks();
+          closeSettingsModal();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('儲存設定失敗，請檢查網路狀態。');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存設定';
+      }
+    }
+
     function showPasswordError(inputElToSelect = null) {
       const toast = document.getElementById('passwordErrorToast');
       const card = document.getElementById('passwordErrorCard');
       const circle = document.getElementById('errorCountdownCircle');
       if (!toast || !circle || !card) return;
+
+      const durationSec = getErrorSeconds();
 
       if (errorToastTimer) {
         clearTimeout(errorToastTimer);
@@ -503,6 +711,7 @@
 
       circle.classList.remove('animate-countdown-ring');
       card.classList.remove('animate-error-pop');
+      circle.style.animationDuration = `${durationSec}s`;
       void circle.offsetWidth;
       circle.classList.add('animate-countdown-ring');
       card.classList.add('animate-error-pop');
@@ -516,7 +725,7 @@
 
       errorToastTimer = setTimeout(() => {
         hidePasswordError();
-      }, 5000);
+      }, durationSec * 1000);
     }
 
     function hidePasswordError() {
@@ -551,6 +760,7 @@
     function checkAuthExpiration() {
       if (!authUser) return;
       if (!authUser.expiresAt || Date.now() >= authUser.expiresAt) {
+        const mins = siteSettings.autoLogoutMinutes || '10';
         authUser = null;
         localStorage.removeItem('shjhs_bm_auth');
         unlockedCategories.clear();
@@ -558,9 +768,10 @@
         closeBookmarkModal();
         closeCategoryModal();
         closeCategoryPasswordModal();
+        closeSettingsModal();
         updateAuthUI();
         fetchBookmarks();
-        alert('登入已超過 10 分鐘，系統已自動登出。');
+        alert(`登入已超過 ${mins} 分鐘，系統已自動登出。`);
       }
     }
 
@@ -569,6 +780,7 @@
       document.getElementById('loginBtn').classList.toggle('hidden', isLoggedIn);
       document.getElementById('addBtn').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('logoutBtn').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('settingsBtn').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('userBadge').classList.toggle('hidden', !isLoggedIn);
       
       if (isLoggedIn) {
@@ -627,7 +839,7 @@
             username: result.user.username,
             password: password,
             name: result.user.name,
-            expiresAt: Date.now() + AUTO_LOGOUT_MS
+            expiresAt: Date.now() + getAutoLogoutMs()
           };
           localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
           document.getElementById('loginPassword').value = '';
@@ -714,6 +926,11 @@
 
         const result = await res.json();
         if (result.status === 'success') {
+          if (result.settings && typeof result.settings === 'object') {
+            siteSettings = Object.assign({}, siteSettings, result.settings);
+            applySiteSettings();
+          }
+
           allBookmarks = result.data || [];
           if (!isLoggedIn) {
             unlockedCategories.clear();
@@ -1139,10 +1356,17 @@
       }
     }
 
+    function getTitleFontSizeClass() {
+      if (siteSettings.fontSize === 'sm') return 'text-sm sm:text-[15px]';
+      if (siteSettings.fontSize === 'lg') return 'text-base sm:text-lg';
+      return 'text-[15px] sm:text-base';
+    }
+
     function renderCardHtml(item, idx, isLoggedIn, canDragReorder) {
       const isLocked = item.isProtected === true;
       const domain = item.domain || (isLocked ? '' : getDomain(item.url));
       const faviconUrl = domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64` : '';
+      const fontSizeClass = getTitleFontSizeClass();
       
       const dragHandleHtml = canDragReorder ? `
         <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0">
@@ -1166,7 +1390,7 @@
 
       const centerTitleHtml = isLocked ? `
         <button type="button" onclick="openUnlockModal(${idx})" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
-          <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words flex items-center justify-center gap-1.5 flex-wrap">
+          <div class="font-bold text-[#0d2b52] ${fontSizeClass} leading-snug break-words flex items-center justify-center gap-1.5 flex-wrap">
             <span>${escapeHtml(item.title)}</span>
             <span class="text-[11px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-1">
               <i class="fa-solid fa-lock text-[10px]"></i>
@@ -1177,7 +1401,7 @@
         </button>
       ` : `
         <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
-          <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words">
+          <div class="font-bold text-[#0d2b52] ${fontSizeClass} leading-snug break-words">
             ${escapeHtml(item.title)}
           </div>
           ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
