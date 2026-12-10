@@ -142,10 +142,6 @@
       </div>
     </header>
 
-    <div id="dragHint" class="hidden text-center text-xs font-bold text-sky-800/80 mb-2">
-      <i class="fa-solid fa-grip-vertical mr-1"></i>提示：按住書籤左側把手可上下拖拉調整順序，放開後自動同步至試算表
-    </div>
-
     <div id="loadingState" class="flex flex-col items-center justify-center py-12 text-[#0d2b52]/70">
       <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2"></i>
       <p class="text-sm font-bold">正在載入資源清單...</p>
@@ -156,10 +152,10 @@
       <p class="text-xs mt-1">請登入後新增，或直接在 Google 試算表中建立資料即可顯示！</p>
     </div>
 
-    <main id="bookmarkList" class="space-y-3.5"></main>
+    <main id="bookmarkList" class="space-y-7"></main>
 
-    <div class="text-center mt-8 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v2.6
+    <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
+      ShjhsTech Bookmarks v2.7
     </div>
   </div>
 
@@ -655,7 +651,7 @@
           if (!allCategories.includes(newCat)) {
             allCategories.push(newCat);
           }
-          currentCategory = newCat;
+          currentCategory = '全部';
           updateCategoryDatalist();
           renderCategories();
           renderBookmarks();
@@ -671,18 +667,75 @@
       }
     }
 
+    function renderCardHtml(item, idx, isLoggedIn, canDragReorder) {
+      const isLocked = item.isProtected === true;
+      const domain = isLocked ? '' : getDomain(item.url);
+      const faviconUrl = isLocked ? '' : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+      
+      const dragHandleHtml = canDragReorder ? `
+        <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-grip-vertical text-base"></i>
+        </div>
+      ` : '';
+
+      const leftIconHtml = isLocked ? `
+        <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500 cursor-pointer">
+          <i class="fa-solid fa-shield-halved text-lg"></i>
+        </button>
+      ` : `
+        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
+          <img src="${faviconUrl}" alt="" onerror="this.style.display='none'" class="w-7 h-7 object-contain">
+        </a>
+      `;
+
+      const centerTitleHtml = isLocked ? `
+        <button type="button" onclick="openUnlockModal(${idx})" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
+          <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words flex items-center justify-center gap-1.5 flex-wrap">
+            <span>${escapeHtml(item.title)}</span>
+            <span class="text-[11px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-1">
+              <i class="fa-solid fa-lock text-[10px]"></i>
+              <span>需密碼</span>
+            </span>
+          </div>
+          ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
+        </button>
+      ` : `
+        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
+          <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words">
+            ${escapeHtml(item.title)}
+          </div>
+          ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
+        </a>
+      `;
+
+      const rightActionHtml = isLoggedIn ? `
+        <button type="button" onclick="openGlobalMenu(event, ${idx})" title="編輯或刪除"
+          class="card-menu-trigger w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition cursor-pointer">
+          <i class="fa-solid fa-ellipsis-vertical pointer-events-none"></i>
+        </button>
+      ` : `<div class="w-10 h-10 shrink-0"></div>`;
+
+      const dropZoneAttr = canDragReorder ? `ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})"` : '';
+
+      return `
+        <div id="row-idx-${idx}" class="bookmark-row" ${dropZoneAttr}>
+          <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4">
+            ${dragHandleHtml}
+            ${leftIconHtml}
+            ${centerTitleHtml}
+            ${rightActionHtml}
+          </div>
+        </div>
+      `;
+    }
+
     function renderBookmarks() {
       closeAllMenus();
       const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const list = document.getElementById('bookmarkList');
       const emptyState = document.getElementById('emptyState');
-      const dragHint = document.getElementById('dragHint');
       const isLoggedIn = !!(authUser && authUser.username);
       const canDragReorder = isLoggedIn && currentCategory === '全部' && !keyword && allBookmarks.length > 1;
-
-      if (dragHint) {
-        dragHint.classList.toggle('hidden', !canDragReorder);
-      }
 
       const indexedList = allBookmarks.map((item, idx) => ({ item, idx }));
       const filtered = indexedList.filter(({ item }) => {
@@ -694,7 +747,35 @@
         return matchCat && matchKw;
       });
 
-      if (filtered.length === 0) {
+      const targetCategories = currentCategory === '全部' ? allCategories : [currentCategory];
+      const sectionsHtml = [];
+
+      targetCategories.forEach(catName => {
+        const itemsInCat = filtered.filter(({ item }) => (item.category || '常用資源') === catName);
+        if (itemsInCat.length === 0 && !isLoggedIn) return;
+        if (itemsInCat.length === 0 && keyword) return;
+
+        const cardsHtml = itemsInCat.length > 0
+          ? itemsInCat.map(({ item, idx }) => renderCardHtml(item, idx, isLoggedIn, canDragReorder)).join('')
+          : `<div class="text-center text-xs font-bold text-[#0d2b52]/50 bg-white/45 rounded-2xl py-4 border border-dashed border-[#0d2b52]/20">此分類尚無書籤，點擊上方「新增書籤」即可加入</div>`;
+
+        sectionsHtml.push(`
+          <section class="space-y-3">
+            <div class="flex items-center justify-center gap-3 px-2 pt-1">
+              <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
+              <h2 class="text-sm sm:text-base font-black text-[#0d2b52] tracking-wider px-3 py-1 rounded-full bg-white/65 shadow-sm">
+                ${escapeHtml(catName)}
+              </h2>
+              <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
+            </div>
+            <div class="space-y-3.5">
+              ${cardsHtml}
+            </div>
+          </section>
+        `);
+      });
+
+      if (sectionsHtml.length === 0) {
         list.innerHTML = '';
         emptyState.classList.remove('hidden');
         emptyState.classList.add('flex');
@@ -703,68 +784,7 @@
 
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
-
-      list.innerHTML = filtered.map(({ item, idx }) => {
-        const isLocked = item.isProtected === true;
-        const domain = isLocked ? '' : getDomain(item.url);
-        const faviconUrl = isLocked ? '' : `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-        
-        const dragHandleHtml = canDragReorder ? `
-          <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0" title="按住上下拖拉調整順序">
-            <i class="fa-solid fa-grip-vertical text-base"></i>
-          </div>
-        ` : '';
-
-        const leftIconHtml = isLocked ? `
-          <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg shrink-0 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-500 cursor-pointer">
-            <i class="fa-solid fa-shield-halved text-lg"></i>
-          </button>
-        ` : `
-          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
-            <img src="${faviconUrl}" alt="" onerror="this.style.display='none'" class="w-7 h-7 object-contain">
-          </a>
-        `;
-
-        const centerTitleHtml = isLocked ? `
-          <button type="button" onclick="openUnlockModal(${idx})" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
-            <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words flex items-center justify-center gap-1.5 flex-wrap">
-              <span>${escapeHtml(item.title)}</span>
-              <span class="text-[11px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-1">
-                <i class="fa-solid fa-lock text-[10px]"></i>
-                <span>需密碼</span>
-              </span>
-            </div>
-            ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
-          </button>
-        ` : `
-          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
-            <div class="font-bold text-[#0d2b52] text-[15px] sm:text-base leading-snug break-words">
-              ${escapeHtml(item.title)}
-            </div>
-            ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
-          </a>
-        `;
-
-        const rightActionHtml = isLoggedIn ? `
-          <button type="button" onclick="openGlobalMenu(event, ${idx})" title="編輯或刪除"
-            class="card-menu-trigger w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition cursor-pointer">
-            <i class="fa-solid fa-ellipsis-vertical pointer-events-none"></i>
-          </button>
-        ` : `<div class="w-10 h-10 shrink-0"></div>`;
-
-        const dropZoneAttr = canDragReorder ? `ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})"` : '';
-
-        return `
-          <div id="row-idx-${idx}" class="bookmark-row" ${dropZoneAttr}>
-            <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4">
-              ${dragHandleHtml}
-              ${leftIconHtml}
-              ${centerTitleHtml}
-              ${rightActionHtml}
-            </div>
-          </div>
-        `;
-      }).join('');
+      list.innerHTML = sectionsHtml.join('');
     }
 
     function openGlobalMenu(e, idx) {
