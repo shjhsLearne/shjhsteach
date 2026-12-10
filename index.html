@@ -155,7 +155,7 @@
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v2.8
+      ShjhsTech Bookmarks v2.9
     </div>
   </div>
 
@@ -355,7 +355,7 @@
     const AUTO_LOGOUT_MS = 10 * 60 * 1000;
 
     let allBookmarks = [];
-    let allCategories = ['常用資源'];
+    let allCategories = [{ name: '常用資源', hidden: false }];
     let currentCategory = '全部';
     let authUser = null;
     let draggedBookmarkIndex = null;
@@ -407,6 +407,7 @@
         closeBookmarkModal();
         closeCategoryModal();
         updateAuthUI();
+        fetchBookmarks();
         alert('登入已超過 10 分鐘，系統已自動登出。');
       }
     }
@@ -481,6 +482,7 @@
           if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
           closeLoginModal();
           updateAuthUI();
+          await fetchBookmarks();
         } else {
           if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
           alert(result.message);
@@ -494,12 +496,14 @@
       }
     }
 
-    function logout() {
+    async function logout() {
       if (confirm('確定要登出管理模式嗎？')) {
         authUser = null;
         localStorage.removeItem('shjhs_bm_auth');
         closeAllMenus();
+        currentCategory = '全部';
         updateAuthUI();
+        await fetchBookmarks();
       }
     }
 
@@ -531,6 +535,7 @@
       closeAllMenus();
       const loading = document.getElementById('loadingState');
       const icon = document.getElementById('refreshIcon');
+      const isLoggedIn = !!(authUser && authUser.username && authUser.password);
       
       if (allBookmarks.length === 0) {
         loading.classList.remove('hidden');
@@ -539,16 +544,47 @@
       icon?.classList.add('fa-spin');
 
       try {
-        const res = await fetch(API_URL);
+        let res;
+        if (isLoggedIn) {
+          res = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'getAdminData',
+              username: authUser.username,
+              password: authUser.password
+            })
+          });
+        } else {
+          res = await fetch(API_URL);
+        }
+
         const result = await res.json();
         if (result.status === 'success') {
           allBookmarks = result.data || [];
-          const catSet = new Set(['常用資源']);
+          const catMap = new Map();
+          catMap.set('常用資源', { name: '常用資源', hidden: false });
+
           if (Array.isArray(result.categories)) {
-            result.categories.forEach(c => { if (c) catSet.add(c); });
+            result.categories.forEach(c => {
+              if (typeof c === 'string' && c) {
+                catMap.set(c, { name: c, hidden: false });
+              } else if (c && c.name) {
+                catMap.set(c.name, { name: c.name, hidden: c.hidden === true });
+              }
+            });
           }
-          allBookmarks.forEach(b => { if (b.category) catSet.add(b.category); });
-          allCategories = Array.from(catSet);
+
+          allBookmarks.forEach(b => {
+            if (b.category && !catMap.has(b.category)) {
+              catMap.set(b.category, { name: b.category, hidden: false });
+            }
+          });
+
+          allCategories = Array.from(catMap.values());
+          if (currentCategory !== '全部' && !catMap.has(currentCategory)) {
+            currentCategory = '全部';
+          }
 
           updateCategoryDatalist();
           renderCategories();
@@ -569,23 +605,35 @@
     function updateCategoryDatalist() {
       const dl = document.getElementById('categorySuggestions');
       if (!dl) return;
-      dl.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c)}">`).join('');
+      dl.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c.name)}">`).join('');
     }
 
     function renderCategories() {
       const isLoggedIn = !!(authUser && authUser.username);
-      const categories = ['全部', ...allCategories];
+      const visibleCats = isLoggedIn ? allCategories : allCategories.filter(c => !c.hidden);
       const container = document.getElementById('categoryBar');
       
-      let html = categories.map(cat => {
-        const isActive = cat === currentCategory;
+      const allActiveClass = currentCategory === '全部'
+        ? 'bg-[#0d2b52] text-white shadow-sm'
+        : 'bg-white/75 text-[#0d2b52] hover:bg-white';
+
+      let html = `
+        <button type="button" onclick="selectCategory('全部')" 
+          class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${allActiveClass}">
+          全部
+        </button>
+      `;
+
+      html += visibleCats.map(catObj => {
+        const isActive = catObj.name === currentCategory;
         const activeClass = isActive 
           ? 'bg-[#0d2b52] text-white shadow-sm' 
-          : 'bg-white/75 text-[#0d2b52] hover:bg-white';
+          : (catObj.hidden ? 'bg-slate-200/80 text-slate-500 hover:bg-white' : 'bg-white/75 text-[#0d2b52] hover:bg-white');
+        const hiddenIcon = catObj.hidden ? `<i class="fa-solid fa-eye-slash text-[10px] mr-1"></i>` : '';
         return `
-          <button type="button" onclick="selectCategory('${escapeHtml(cat)}')" 
-            class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${activeClass}">
-            ${escapeHtml(cat)}
+          <button type="button" onclick="selectCategory('${escapeHtml(catObj.name)}')" 
+            class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer inline-flex items-center ${activeClass}">
+            ${hiddenIcon}<span>${escapeHtml(catObj.name)}</span>
           </button>
         `;
       }).join('');
@@ -648,8 +696,8 @@
         });
         const result = await res.json();
         if (result.status === 'success') {
-          if (!allCategories.includes(newCat)) {
-            allCategories.push(newCat);
+          if (!allCategories.some(c => c.name === newCat)) {
+            allCategories.push({ name: newCat, hidden: false });
           }
           currentCategory = '全部';
           updateCategoryDatalist();
@@ -664,6 +712,43 @@
       } finally {
         btn.disabled = false;
         btn.textContent = '建立分類';
+      }
+    }
+
+    async function toggleCategoryVisibility(catIndex) {
+      if (!authUser) return;
+      const catObj = allCategories[catIndex];
+      if (!catObj) return;
+
+      const nextHidden = !catObj.hidden;
+      catObj.hidden = nextHidden;
+      renderCategories();
+      renderBookmarks();
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'toggleCategoryHidden',
+            category: catObj.name,
+            hidden: nextHidden,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status !== 'success') {
+          catObj.hidden = !nextHidden;
+          renderCategories();
+          renderBookmarks();
+          alert(result.message);
+        }
+      } catch {
+        catObj.hidden = !nextHidden;
+        renderCategories();
+        renderBookmarks();
+        alert('更新分類顯示狀態失敗，請檢查網路狀態。');
       }
     }
 
@@ -751,11 +836,17 @@
         return matchCat && matchKw;
       });
 
-      const targetCategories = currentCategory === '全部' ? allCategories : [currentCategory];
+      const indexedCategories = allCategories.map((catObj, catIndex) => ({ catObj, catIndex }));
+      const targetCategories = currentCategory === '全部'
+        ? indexedCategories
+        : indexedCategories.filter(({ catObj }) => catObj.name === currentCategory);
+
       const sectionsHtml = [];
 
-      targetCategories.forEach(catName => {
-        const itemsInCat = filtered.filter(({ item }) => (item.category || '常用資源') === catName);
+      targetCategories.forEach(({ catObj, catIndex }) => {
+        if (!isLoggedIn && catObj.hidden) return;
+
+        const itemsInCat = filtered.filter(({ item }) => (item.category || '常用資源') === catObj.name);
         if (itemsInCat.length === 0 && !isLoggedIn) return;
         if (itemsInCat.length === 0 && keyword) return;
 
@@ -763,13 +854,26 @@
           ? itemsInCat.map(({ item, idx }) => renderCardHtml(item, idx, isLoggedIn, canDragReorder)).join('')
           : `<div class="text-center text-xs font-bold text-[#0d2b52]/50 bg-white/45 rounded-2xl py-4 border border-dashed border-[#0d2b52]/20">此分類尚無書籤，點擊上方「新增書籤」即可加入</div>`;
 
+        const visibilityToggleHtml = isLoggedIn ? `
+          <button type="button" onclick="toggleCategoryVisibility(${catIndex})"
+            title="${catObj.hidden ? '目前為隱藏狀態，點擊設為公開' : '目前為公開狀態，點擊隱藏此分類與書籤'}"
+            class="text-xs font-bold px-2.5 py-1 rounded-full transition cursor-pointer inline-flex items-center gap-1 shrink-0 ${catObj.hidden ? 'bg-slate-600 text-white hover:bg-slate-700' : 'bg-white/75 text-sky-700 hover:bg-white shadow-sm'}">
+            <i class="fa-solid ${catObj.hidden ? 'fa-eye-slash' : 'fa-eye'}"></i>
+            <span>${catObj.hidden ? '已隱藏' : '公開中'}</span>
+          </button>
+        ` : '';
+
+        const sectionOpacityClass = (isLoggedIn && catObj.hidden) ? 'opacity-65' : '';
+
         sectionsHtml.push(`
-          <section class="space-y-3">
-            <div class="flex items-center justify-center gap-3 px-2 pt-1">
+          <section class="space-y-3 transition-opacity ${sectionOpacityClass}">
+            <div class="flex items-center justify-center gap-2.5 px-2 pt-1">
               <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
-              <h2 class="text-sm sm:text-base font-black text-[#0d2b52] tracking-wider px-3 py-1 rounded-full bg-white/65 shadow-sm">
-                ${escapeHtml(catName)}
+              <h2 class="text-sm sm:text-base font-black text-[#0d2b52] tracking-wider px-3 py-1 rounded-full bg-white/65 shadow-sm inline-flex items-center gap-1.5">
+                ${catObj.hidden ? '<i class="fa-solid fa-eye-slash text-slate-500 text-xs"></i>' : ''}
+                <span>${escapeHtml(catObj.name)}</span>
               </h2>
+              ${visibilityToggleHtml}
               <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
             </div>
             <div class="space-y-3.5">
