@@ -34,6 +34,12 @@
     .drag-over-bottom {
       border-bottom: 3px solid #0284c7;
     }
+    .drag-over-category {
+      outline: 2px dashed #0284c7;
+      outline-offset: 4px;
+      border-radius: 1rem;
+      background-color: rgba(255, 255, 255, 0.45);
+    }
     @keyframes countdownCircle {
       from { stroke-dashoffset: 0; }
       to { stroke-dashoffset: 251.33; }
@@ -174,7 +180,7 @@
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      v3.7
+      v3.8
     </div>
   </div>
 
@@ -1441,7 +1447,7 @@
 
       const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const isLoggedIn = !!(authUser && authUser.username);
-      const canDragReorder = isLoggedIn && currentCategory === '全部' && !keyword && allBookmarks.length > 1;
+      const canDragReorder = isLoggedIn && currentCategory === '全部' && !keyword && allBookmarks.length > 0;
 
       const indexedList = allBookmarks.map((item, idx) => ({ item, idx }));
       const filtered = indexedList.filter(({ item }) => {
@@ -1474,6 +1480,9 @@
         }
 
         const isCollapsed = !keyword && collapsedCategories.has(catObj.name);
+        const emptyDropAttr = canDragReorder
+          ? `ondragover="handleCategoryDragOver(event)" ondragleave="handleCategoryDragLeave(event)" ondrop="handleDropToCategory(event, '${escapeHtml(catObj.name)}')"`
+          : '';
 
         let bodyHtml = '';
         if (isCatLockedForVisitor) {
@@ -1487,7 +1496,7 @@
         } else if (itemsInCat.length > 0) {
           bodyHtml = itemsInCat.map(({ item, idx }) => renderCardHtml(item, idx, isLoggedIn, canDragReorder)).join('');
         } else {
-          bodyHtml = `<div class="text-center text-xs font-bold text-[#0d2b52]/50 bg-white/45 rounded-2xl py-4 border border-dashed border-[#0d2b52]/20">此分類尚無書籤，點擊上方「新增書籤」即可加入</div>`;
+          bodyHtml = `<div ${emptyDropAttr} class="category-drop-zone text-center text-xs font-bold text-[#0d2b52]/50 bg-white/45 rounded-2xl py-4 border border-dashed border-[#0d2b52]/20 transition">此分類尚無書籤，可拖曳書籤至此或點擊上方「新增書籤」</div>`;
         }
 
         const adminControlsHtml = isLoggedIn ? `
@@ -1521,7 +1530,7 @@
 
         sectionsHtml.push(`
           <section class="space-y-3 transition-opacity ${sectionOpacityClass}">
-            <div class="flex items-center justify-center gap-2 px-1 pt-1">
+            <div ${emptyDropAttr} class="category-drop-zone flex items-center justify-center gap-2 px-1 pt-1 transition">
               <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
               <button type="button" onclick="toggleCategoryCollapse('${escapeHtml(catObj.name)}')"
                 title="${isCollapsed ? '點擊展開分類' : '點擊收合分類'}"
@@ -1697,28 +1706,26 @@
       e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom');
     }
 
+    function handleCategoryDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('drag-over-category');
+    }
+
+    function handleCategoryDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-category');
+    }
+
     function handleDragEnd() {
       document.querySelectorAll('.bookmark-row').forEach(el => {
         el.classList.remove('dragging-card', 'drag-over-top', 'drag-over-bottom');
       });
+      document.querySelectorAll('.category-drop-zone').forEach(el => {
+        el.classList.remove('drag-over-category');
+      });
     }
 
-    async function handleDrop(e, targetIdx) {
-      e.preventDefault();
-      const rect = e.currentTarget.getBoundingClientRect();
-      const insertAfter = e.clientY >= rect.top + rect.height / 2;
-      handleDragEnd();
-
-      if (draggedBookmarkIndex === null || draggedBookmarkIndex === targetIdx) return;
-
-      const [movedItem] = allBookmarks.splice(draggedBookmarkIndex, 1);
-      let adjustedTarget = targetIdx > draggedBookmarkIndex ? targetIdx - 1 : targetIdx;
-      if (insertAfter) adjustedTarget += 1;
-      allBookmarks.splice(adjustedTarget, 0, movedItem);
-      draggedBookmarkIndex = null;
-
-      renderBookmarks();
-
+    async function syncBookmarkOrderToServer(movedId, newCategory) {
       if (!authUser) return;
       const orderedIds = allBookmarks.map(b => b.id);
       try {
@@ -1728,6 +1735,8 @@
           body: JSON.stringify({
             action: 'reorder',
             orderedIds: orderedIds,
+            movedId: movedId,
+            newCategory: newCategory,
             username: authUser.username,
             password: authUser.password
           })
@@ -1741,6 +1750,51 @@
         alert('排序同步連線失敗，將重新載入原順序。');
         await fetchBookmarks();
       }
+    }
+
+    async function handleDrop(e, targetIdx) {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = e.currentTarget.getBoundingClientRect();
+      const insertAfter = e.clientY >= rect.top + rect.height / 2;
+      handleDragEnd();
+
+      if (draggedBookmarkIndex === null || draggedBookmarkIndex === targetIdx) return;
+
+      const targetBookmark = allBookmarks[targetIdx];
+      const targetCategory = (targetBookmark && targetBookmark.category) ? targetBookmark.category : '常用資源';
+      const [movedItem] = allBookmarks.splice(draggedBookmarkIndex, 1);
+      const isCategoryChanged = movedItem.category !== targetCategory;
+      movedItem.category = targetCategory;
+
+      let adjustedTarget = targetIdx > draggedBookmarkIndex ? targetIdx - 1 : targetIdx;
+      if (insertAfter) adjustedTarget += 1;
+      allBookmarks.splice(adjustedTarget, 0, movedItem);
+      draggedBookmarkIndex = null;
+
+      collapsedCategories.delete(targetCategory);
+      renderBookmarks();
+
+      await syncBookmarkOrderToServer(movedItem.id, isCategoryChanged ? targetCategory : '');
+    }
+
+    async function handleDropToCategory(e, targetCategory) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleDragEnd();
+
+      if (draggedBookmarkIndex === null) return;
+
+      const [movedItem] = allBookmarks.splice(draggedBookmarkIndex, 1);
+      const isCategoryChanged = movedItem.category !== targetCategory;
+      movedItem.category = targetCategory;
+      allBookmarks.push(movedItem);
+      draggedBookmarkIndex = null;
+
+      collapsedCategories.delete(targetCategory);
+      renderBookmarks();
+
+      await syncBookmarkOrderToServer(movedItem.id, isCategoryChanged ? targetCategory : '');
     }
 
     function openUnlockModal(idx) {
