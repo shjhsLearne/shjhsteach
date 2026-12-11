@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>115學年度三峽國中科技領域</title>
+  <title></title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
@@ -35,12 +35,8 @@
       border-bottom: 3px solid #0284c7;
     }
     @keyframes countdownCircle {
-      from {
-        stroke-dashoffset: 0;
-      }
-      to {
-        stroke-dashoffset: 251.33;
-      }
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 251.33; }
     }
     .animate-countdown-ring {
       animation: countdownCircle 5s linear forwards;
@@ -125,7 +121,7 @@
           <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span id="userDisplayName"></span>
         </span>
 
-        <button type="button" onclick="openSettingsModal()" id="settingsBtn" title="網站外觀與系統設定"
+        <button type="button" onclick="openSettingsModal()" id="settingsBtn" title="系統設定"
           class="hidden w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
           <i class="fa-solid fa-gear"></i>
         </button>
@@ -151,18 +147,16 @@
       <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-b from-amber-300 via-orange-500 to-red-600 p-1.5 shadow-lg mb-4 flex items-center justify-center relative">
         <div class="w-full h-full rounded-full bg-amber-50 flex flex-col items-center justify-center border-2 border-amber-300 overflow-hidden">
           <i class="fa-solid fa-robot text-3xl text-orange-600 mb-0.5"></i>
-          <span id="siteBadgeText" class="text-[11px] font-black tracking-tighter text-emerald-700 bg-emerald-100 px-1.5 rounded-full">ShjhsTech</span>
+          <span id="siteBadgeText" class="text-[11px] font-black tracking-tighter text-emerald-700 bg-emerald-100 px-1.5 rounded-full empty:hidden"></span>
         </div>
       </div>
 
-      <h1 id="siteMainTitle" class="text-2xl sm:text-[26px] font-black text-[#0d2b52] tracking-wide drop-shadow-sm">
-        115學年度三峽國中科技領域
-      </h1>
+      <h1 id="siteMainTitle" class="text-2xl sm:text-[26px] font-black text-[#0d2b52] tracking-wide drop-shadow-sm min-h-[2.25rem]"></h1>
 
       <div class="mt-4 flex flex-col items-center gap-2.5">
         <div class="relative w-full max-w-xs">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-          <input type="text" id="searchInput" oninput="renderBookmarks()" placeholder="快速搜尋資源名稱..." 
+          <input type="text" id="searchInput" oninput="renderBookmarks()" placeholder="快速搜尋..." 
             class="w-full pl-9 pr-4 py-1.5 bg-white/80 focus:bg-white rounded-full text-sm text-[#0d2b52] placeholder-slate-400 shadow-sm outline-none focus:ring-2 focus:ring-sky-400 transition">
         </div>
         <div id="categoryBar" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar w-full py-1 px-1"></div>
@@ -171,18 +165,16 @@
 
     <div id="loadingState" class="flex flex-col items-center justify-center py-12 text-[#0d2b52]/70">
       <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2"></i>
-      <p class="text-sm font-bold">正在載入資源清單...</p>
     </div>
 
     <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-[#0d2b52]/70 text-center bg-white/60 rounded-2xl p-6">
-      <p id="emptyStateTitle" class="text-base font-bold">目前還沒有書籤資料</p>
-      <p class="text-xs mt-1">請登入後新增，或直接在 Google 試算表中建立資料即可顯示！</p>
+      <p id="emptyStateTitle" class="text-base font-bold"></p>
     </div>
 
     <main id="bookmarkList" class="space-y-7"></main>
 
     <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      ShjhsTech Bookmarks v3.5
+      v3.7
     </div>
   </div>
 
@@ -196,16 +188,14 @@
         </svg>
         <i class="fa-solid fa-xmark text-red-500 text-4xl absolute"></i>
       </div>
-      <p id="passwordErrorMsgText" class="text-base font-black text-red-600 leading-relaxed">
-        您所輸入的密碼錯誤，請再試一次!
-      </p>
+      <p id="passwordErrorMsgText" class="text-base font-black text-red-600 leading-relaxed"></p>
     </div>
   </div>
 
   <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-gear text-sky-600 mr-2"></i>網站系統設定 (Settings)</h2>
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-gear text-sky-600 mr-2"></i>系統設定 (Settings)</h2>
         <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
@@ -221,18 +211,18 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">頭像徽章文字</label>
-            <input type="text" id="setBadgeText" required
+            <input type="text" id="setBadgeText"
               class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
           </div>
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">背景主題色系</label>
             <select id="setBgTheme"
               class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base bg-white">
-              <option value="sky">天空藍 (預設)</option>
-              <option value="mint">薄荷綠</option>
-              <option value="peach">蜜桃橘</option>
-              <option value="lavender">薰衣草紫</option>
-              <option value="slate">簡約灰</option>
+              <option value="sky">天空藍 (sky)</option>
+              <option value="mint">薄荷綠 (mint)</option>
+              <option value="peach">蜜桃橘 (peach)</option>
+              <option value="lavender">薰衣草紫 (lavender)</option>
+              <option value="slate">簡約灰 (slate)</option>
             </select>
           </div>
         </div>
@@ -242,9 +232,9 @@
             <label class="block text-xs font-bold text-slate-700 mb-1">書籤字體大小</label>
             <select id="setFontSize"
               class="w-full px-2.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-sm bg-white">
-              <option value="sm">精巧</option>
-              <option value="base">標準</option>
-              <option value="lg">放大</option>
+              <option value="sm">精巧 (sm)</option>
+              <option value="base">標準 (base)</option>
+              <option value="lg">放大 (lg)</option>
             </select>
           </div>
           <div>
@@ -284,6 +274,9 @@
   <div id="globalCardMenu" class="hidden fixed bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 w-40 z-[9999] text-sm font-bold text-slate-700">
     <button type="button" id="menuBtnCopy" onclick="handleGlobalCopy()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
       <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
+    </button>
+    <button type="button" id="menuBtnDuplicate" onclick="handleGlobalDuplicate()" class="w-full text-left px-4 py-2.5 hover:bg-emerald-50 text-emerald-700 flex items-center gap-2.5 cursor-pointer">
+      <i class="fa-regular fa-clone w-4"></i> 複製書籤
     </button>
     <button type="button" id="menuBtnEdit" onclick="handleGlobalEdit()" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5 cursor-pointer">
       <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
@@ -435,7 +428,7 @@
   <div id="loginModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
       <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-user-shield text-sky-600 mr-1.5"></i>共編帳號登入</h2>
+        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-user-shield text-sky-600 mr-1.5"></i>登入 Login</h2>
         <button type="button" onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
@@ -544,7 +537,7 @@
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
 
-    const THEME_COLORS = {
+    const THEME_PRESETS = {
       sky: '#d6effa',
       mint: '#d1fae5',
       peach: '#ffedd5',
@@ -552,17 +545,7 @@
       slate: '#e2e8f0'
     };
 
-    let siteSettings = {
-      siteTitle: '115學年度三峽國中科技領域',
-      badgeText: 'ShjhsTech',
-      bgTheme: 'sky',
-      fontSize: 'base',
-      autoLogoutMinutes: '10',
-      errorSeconds: '5',
-      passwordErrorText: '您所輸入的密碼錯誤，請再試一次!',
-      emptyText: '目前還沒有書籤資料'
-    };
-
+    let siteSettings = {};
     let allBookmarks = [];
     let allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
     let currentCategory = '全部';
@@ -572,9 +555,9 @@
     let collapsedCategories = new Set();
     let unlockedCategories = new Set();
     let errorToastTimer = null;
+    let isDataLoaded = false;
 
     document.addEventListener('DOMContentLoaded', () => {
-      applySiteSettings();
       restoreAuthSession();
       updateAuthUI();
       fetchBookmarks();
@@ -605,13 +588,12 @@
     }
 
     function applySiteSettings() {
-      const title = siteSettings.siteTitle || '115學年度三峽國中科技領域';
-      const badge = siteSettings.badgeText || 'ShjhsTech';
-      const bgHex = THEME_COLORS[siteSettings.bgTheme] || THEME_COLORS.sky;
-      const errText = siteSettings.passwordErrorText || '您所輸入的密碼錯誤，請再試一次!';
-      const emptyText = siteSettings.emptyText || '目前還沒有書籤資料';
+      const title = siteSettings.siteTitle || '';
+      const badge = siteSettings.badgeText || '';
+      const rawTheme = String(siteSettings.bgTheme || '').trim();
+      const bgHex = rawTheme.startsWith('#') ? rawTheme : (THEME_PRESETS[rawTheme] || '#d6effa');
 
-      document.title = title;
+      if (title) document.title = title;
       const titleEl = document.getElementById('siteMainTitle');
       if (titleEl) titleEl.textContent = title;
 
@@ -620,23 +602,33 @@
 
       document.body.style.backgroundColor = bgHex;
 
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl && siteSettings.searchPlaceholder) {
+        searchEl.placeholder = siteSettings.searchPlaceholder;
+      }
+
       const errEl = document.getElementById('passwordErrorMsgText');
-      if (errEl) errEl.textContent = errText;
+      if (errEl) {
+        errEl.textContent = siteSettings.passwordErrorText || '您所輸入的密碼錯誤，請再試一次!';
+      }
 
       const emptyEl = document.getElementById('emptyStateTitle');
-      if (emptyEl) emptyEl.textContent = emptyText;
+      if (emptyEl) {
+        emptyEl.textContent = siteSettings.emptyText || '目前還沒有書籤資料';
+      }
     }
 
     function openSettingsModal() {
       if (!authUser) return;
       document.getElementById('setSiteTitle').value = siteSettings.siteTitle || '';
       document.getElementById('setBadgeText').value = siteSettings.badgeText || '';
-      document.getElementById('setBgTheme').value = THEME_COLORS[siteSettings.bgTheme] ? siteSettings.bgTheme : 'sky';
+      const rawTheme = String(siteSettings.bgTheme || 'sky').trim();
+      document.getElementById('setBgTheme').value = THEME_PRESETS[rawTheme] ? rawTheme : 'sky';
       document.getElementById('setFontSize').value = ['sm', 'base', 'lg'].includes(siteSettings.fontSize) ? siteSettings.fontSize : 'base';
       document.getElementById('setAutoLogout').value = siteSettings.autoLogoutMinutes || '10';
       document.getElementById('setErrorSeconds').value = siteSettings.errorSeconds || '5';
-      document.getElementById('setPasswordErrorText').value = siteSettings.passwordErrorText || '';
-      document.getElementById('setEmptyText').value = siteSettings.emptyText || '';
+      document.getElementById('setPasswordErrorText').value = siteSettings.passwordErrorText || '您所輸入的密碼錯誤，請再試一次!';
+      document.getElementById('setEmptyText').value = siteSettings.emptyText || '目前還沒有書籤資料';
 
       document.getElementById('settingsModal').classList.remove('hidden');
       document.getElementById('settingsModal').classList.add('flex');
@@ -652,14 +644,14 @@
       if (!authUser) return;
 
       const nextSettings = {
-        siteTitle: document.getElementById('setSiteTitle').value.trim() || '115學年度三峽國中科技領域',
-        badgeText: document.getElementById('setBadgeText').value.trim() || 'ShjhsTech',
+        siteTitle: document.getElementById('setSiteTitle').value.trim(),
+        badgeText: document.getElementById('setBadgeText').value.trim(),
         bgTheme: document.getElementById('setBgTheme').value,
         fontSize: document.getElementById('setFontSize').value,
         autoLogoutMinutes: String(Math.max(1, parseInt(document.getElementById('setAutoLogout').value, 10) || 10)),
         errorSeconds: String(Math.max(1, parseInt(document.getElementById('setErrorSeconds').value, 10) || 5)),
-        passwordErrorText: document.getElementById('setPasswordErrorText').value.trim() || '您所輸入的密碼錯誤，請再試一次!',
-        emptyText: document.getElementById('setEmptyText').value.trim() || '目前還沒有書籤資料'
+        passwordErrorText: document.getElementById('setPasswordErrorText').value.trim(),
+        emptyText: document.getElementById('setEmptyText').value.trim()
       };
 
       const btn = document.getElementById('saveSettingsBtn');
@@ -902,7 +894,7 @@
       const icon = document.getElementById('refreshIcon');
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
       
-      if (allBookmarks.length === 0) {
+      if (!isDataLoaded) {
         loading.classList.remove('hidden');
         loading.classList.add('flex');
       }
@@ -926,8 +918,9 @@
 
         const result = await res.json();
         if (result.status === 'success') {
+          isDataLoaded = true;
           if (result.settings && typeof result.settings === 'object') {
-            siteSettings = Object.assign({}, siteSettings, result.settings);
+            siteSettings = result.settings;
             applySiteSettings();
           }
 
@@ -1031,6 +1024,11 @@
     function renderCategories() {
       const isLoggedIn = !!(authUser && authUser.username);
       const container = document.getElementById('categoryBar');
+      if (!isDataLoaded) {
+        container.innerHTML = '';
+        return;
+      }
+
       const usedCategories = new Set(allBookmarks.map(b => (b.category || '常用資源').trim()));
       const visibleCats = isLoggedIn
         ? allCategories
@@ -1409,7 +1407,7 @@
       `;
 
       const rightActionHtml = isLoggedIn ? `
-        <button type="button" onclick="openGlobalMenu(event, ${idx})" title="編輯或刪除"
+        <button type="button" onclick="openGlobalMenu(event, ${idx})" title="操作選單"
           class="card-menu-trigger w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition cursor-pointer">
           <i class="fa-solid fa-ellipsis-vertical pointer-events-none"></i>
         </button>
@@ -1431,9 +1429,17 @@
 
     function renderBookmarks() {
       closeAllMenus();
-      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const list = document.getElementById('bookmarkList');
       const emptyState = document.getElementById('emptyState');
+
+      if (!isDataLoaded) {
+        list.innerHTML = '';
+        emptyState.classList.add('hidden');
+        emptyState.classList.remove('flex');
+        return;
+      }
+
+      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const isLoggedIn = !!(authUser && authUser.username);
       const canDragReorder = isLoggedIn && currentCategory === '全部' && !keyword && allBookmarks.length > 1;
 
@@ -1568,7 +1574,7 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const menuWidth = 160;
       const leftPos = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
-      const topPos = Math.min(window.innerHeight - 150, rect.bottom + 6);
+      const topPos = Math.min(window.innerHeight - 190, rect.bottom + 6);
 
       menu.style.left = `${leftPos}px`;
       menu.style.top = `${topPos}px`;
@@ -1598,6 +1604,34 @@
         });
       } else {
         prompt('請手動複製以下網址：', item.url);
+      }
+    }
+
+    async function handleGlobalDuplicate() {
+      const idx = activeMenuIndex;
+      closeAllMenus();
+      if (idx === null || !allBookmarks[idx] || !authUser) return;
+      const item = allBookmarks[idx];
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'duplicate',
+            id: item.id,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          await fetchBookmarks();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('複製書籤失敗，請稍後再試。');
       }
     }
 
