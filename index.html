@@ -86,12 +86,7 @@
   </header>
 
   <main id="main-content" tabindex="-1" class="outline-none">
-    <div id="loadingState" role="status" aria-live="polite" class="flex flex-col items-center justify-center py-24">
-      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-[#c93b26]" aria-hidden="true"></i>
-      <span class="sr-only">資料載入中，請稍候...</span>
-    </div>
-
-    <div id="publicViewContainer" class="hidden max-w-md mx-auto px-4 pt-4 pb-24">
+    <div id="publicViewContainer" class="max-w-md mx-auto px-4 pt-4 pb-24">
       <div class="text-center mb-6">
         <div class="w-24 h-24 mx-auto rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] shadow-[4px_4px_0_#18181b] flex items-center justify-center overflow-hidden mb-3">
           <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true">測</span>
@@ -111,12 +106,20 @@
         </div>
       </div>
 
+      <div id="skeletonList" aria-hidden="true" class="space-y-3.5">
+        <div class="neo-category-block p-4 space-y-3 animate-pulse">
+          <div class="h-12 rounded-full bg-black/10"></div>
+          <div class="h-12 rounded-full bg-black/10"></div>
+          <div class="h-12 rounded-full bg-black/10"></div>
+        </div>
+      </div>
+
       <div id="emptyState" role="status" class="hidden neo-box p-6 text-center">
         <p id="emptyStateTitle" class="text-sm font-bold text-[#3f3f46] dark:text-zinc-200"></p>
       </div>
 
       <div id="bookmarkList" class="space-y-5"></div>
-      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.5</footer>
+      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.6</footer>
     </div>
 
     <div id="adminDashboardContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-8 pt-2 pb-24">
@@ -475,6 +478,11 @@
       document.head.appendChild(script);
     }
 
+    function hideSkeleton() {
+      const sk = document.getElementById('skeletonList');
+      if (sk) sk.classList.add('hidden');
+    }
+
     function loadFromLocalCache() {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
@@ -495,9 +503,7 @@
         if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
         allCategories = Array.from(catMap.values());
         isDataLoaded = true;
-        const loading = document.getElementById('loadingState');
-        loading.classList.add('hidden');
-        loading.classList.remove('flex');
+        hideSkeleton();
         populateCategorySelect();
         populateQuickCategorySelect();
         updateAuthUI();
@@ -511,7 +517,7 @@
       if (!FORCE_PUBLIC_VIEW) restoreAuthSession();
       const hasCache = loadFromLocalCache();
       if (!hasCache) updateAuthUI();
-      fetchBookmarks(false, hasCache);
+      fetchBookmarks(false, true);
       setInterval(checkAuthExpiration, 5000);
     });
 
@@ -749,15 +755,17 @@
       document.getElementById('openPublicTabBtn').classList.toggle('inline-flex', isLoggedIn);
       if (isLoggedIn) document.getElementById('userDisplayName').textContent = '@' + (authUser.username || authUser.name);
 
-      if (!isDataLoaded) { document.getElementById('publicViewContainer').classList.add('hidden'); document.getElementById('adminDashboardContainer').classList.add('hidden'); return; }
       document.getElementById('adminDashboardContainer').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('publicViewContainer').classList.toggle('hidden', isLoggedIn);
+
       if (isLoggedIn) {
         renderAdminWorkspace();
         syncLivePreview();
       } else {
-        renderPublicCategories();
-        renderPublicBookmarks();
+        if (isDataLoaded) {
+          renderPublicCategories();
+          renderPublicBookmarks();
+        }
         if (IS_PLATFORM_ROUTE && !FORCE_PUBLIC_VIEW && !platformPrompted) {
           platformPrompted = true;
           openLoginModal();
@@ -819,20 +827,31 @@
 
     async function fetchBookmarks(isManual = false, isSilentBackground = false) {
       if (isFetching) return;
+      if (!API_URL || API_URL.includes('PLACEHOLDER')) {
+        hideSkeleton();
+        isDataLoaded = true;
+        renderPublicBookmarks();
+        return;
+      }
+
       isFetching = true;
-      const loading = document.getElementById('loadingState'), icon = document.getElementById('refreshIcon'), refreshBtn = document.getElementById('refreshBtn');
+      const icon = document.getElementById('refreshIcon'), refreshBtn = document.getElementById('refreshBtn');
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
-      if (!isDataLoaded && !isSilentBackground) { loading.classList.remove('hidden'); loading.classList.add('flex'); }
-      if (icon && (isManual || !isSilentBackground)) icon.classList.add('fa-spin');
+      if (icon && (isManual || !isDataLoaded)) icon.classList.add('fa-spin');
       if (refreshBtn && isManual) refreshBtn.disabled = true;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
 
       try {
         const res = isLoggedIn
-          ? await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getAdminData', username: authUser.username, password: authUser.password }) })
-          : await fetch(API_URL);
+          ? await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getAdminData', username: authUser.username, password: authUser.password }), signal: controller.signal })
+          : await fetch(API_URL, { signal: controller.signal });
+        clearTimeout(timeoutId);
         const result = await res.json();
         if (result.status === 'success') {
           isDataLoaded = true;
+          hideSkeleton();
           if (result.settings && typeof result.settings === 'object') { siteSettings = result.settings; applySiteSettings(); }
           allBookmarks = (result.data || []).map(b => Object.assign({}, b, { hidden: b.hidden === true }));
           if (!isLoggedIn) {
@@ -858,9 +877,23 @@
           if (currentCategory !== '全部' && !catMap.has(currentCategory)) currentCategory = '全部';
           populateCategorySelect(); populateQuickCategorySelect(); updateAuthUI();
           if (isManual && icon) { icon.className = 'fa-solid fa-check text-emerald-700'; setTimeout(() => { icon.className = 'fa-solid fa-rotate-right'; }, 900); }
-        } else if (!isSilentBackground) { alert('讀取失敗：' + result.message); }
-      } catch { if (!isSilentBackground) alert('無法連線至雲端資料庫，請檢查網路狀態。'); }
-      finally { isFetching = false; loading.classList.add('hidden'); loading.classList.remove('flex'); if (icon) icon.classList.remove('fa-spin'); if (refreshBtn) refreshBtn.disabled = false; }
+        } else {
+          hideSkeleton();
+          if (!isSilentBackground) alert('讀取失敗：' + result.message);
+        }
+      } catch {
+        clearTimeout(timeoutId);
+        hideSkeleton();
+        if (!isDataLoaded) {
+          isDataLoaded = true;
+          renderPublicBookmarks();
+        }
+        if (!isSilentBackground) alert('無法連線至雲端資料庫，請檢查網路狀態。');
+      } finally {
+        isFetching = false;
+        if (icon) icon.classList.remove('fa-spin');
+        if (refreshBtn) refreshBtn.disabled = false;
+      }
     }
 
     function populateQuickCategorySelect() {
