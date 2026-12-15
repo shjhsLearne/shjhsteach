@@ -241,7 +241,7 @@
     <div id="bookmarkList" class="space-y-5"></div>
 
     <div class="text-center mt-12 text-[11px] font-bold opacity-40">
-      v4.5
+      v4.6
     </div>
   </main>
 
@@ -279,7 +279,7 @@
             <input type="text" id="quickAddTitle" required placeholder="連結標題"
               class="neo-input sm:col-span-3 px-4 py-2.5 text-sm font-bold">
 
-            <input type="url" id="quickAddUrl" required placeholder="https://example.com"
+            <input type="text" id="quickAddUrl" required placeholder="example.com 或網址"
               class="neo-input sm:col-span-4 px-4 py-2.5 text-sm font-medium">
 
             <button type="submit" id="quickAddBtn"
@@ -599,8 +599,8 @@
         </div>
 
         <div>
-          <label class="block text-xs font-extrabold mb-1.5">網站網址 (URL) *</label>
-          <input type="url" id="inputUrl" required
+          <label class="block text-xs font-extrabold mb-1.5">網站網址 (Domain 或 URL) *</label>
+          <input type="text" id="inputUrl" required placeholder="example.com"
             class="neo-input w-full px-4 py-2.5 text-sm font-medium">
         </div>
 
@@ -689,6 +689,58 @@
     function openPublicInNewTab() {
       const publicUrl = `${window.location.origin}${window.location.pathname}?view=public`;
       window.open(publicUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function probeProtocol(url, timeoutMs = 2200) {
+      return new Promise((resolve) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => {
+          controller.abort();
+          resolve(false);
+        }, timeoutMs);
+
+        fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal })
+          .then(() => {
+            clearTimeout(timer);
+            resolve(true);
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            resolve(false);
+          });
+      });
+    }
+
+    async function smartResolveUrl(rawInput) {
+      let cleaned = String(rawInput || '').trim();
+      if (!cleaned) return '';
+      if (/^https?:\/\//i.test(cleaned)) {
+        return cleaned;
+      }
+      cleaned = cleaned.replace(/^\/+/, '');
+      const hostPart = cleaned.split('/')[0].split(':')[0].toLowerCase();
+      const isPrivateOrLocal =
+        hostPart === 'localhost' ||
+        hostPart.endsWith('.local') ||
+        /^127\./.test(hostPart) ||
+        /^10\./.test(hostPart) ||
+        /^192\.168\./.test(hostPart) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(hostPart);
+
+      const primaryProto = isPrivateOrLocal ? 'http://' : 'https://';
+      const fallbackProto = isPrivateOrLocal ? 'https://' : 'http://';
+
+      const primaryOk = await probeProtocol(primaryProto + cleaned);
+      if (primaryOk) {
+        return primaryProto + cleaned;
+      }
+
+      const fallbackOk = await probeProtocol(fallbackProto + cleaned);
+      if (fallbackOk) {
+        return fallbackProto + cleaned;
+      }
+
+      return primaryProto + cleaned;
     }
 
     function getAutoLogoutMs() {
@@ -1316,8 +1368,8 @@
       const customCatInput = document.getElementById('quickAddCustomCatInput');
 
       const title = titleInput.value.trim();
-      const url = urlInput.value.trim();
-      if (!title || !url) return;
+      const rawUrl = urlInput.value.trim();
+      if (!title || !rawUrl) return;
 
       const defaultCat = allCategories.length > 0 ? allCategories[0].name : '常用資源';
       const chosenCat = (catSel.value === '__CUSTOM__'
@@ -1330,12 +1382,15 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
       try {
+        const resolvedUrl = await smartResolveUrl(rawUrl);
+        urlInput.value = resolvedUrl;
+
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'add',
-            url: url,
+            url: resolvedUrl,
             title: title,
             category: chosenCat,
             description: '',
@@ -2315,27 +2370,32 @@
       const btn = document.getElementById('submitBtn');
       const originalHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 儲存中...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 偵測與儲存中...';
 
       const sel = document.getElementById('categorySelect');
       const catVal = (sel.value === '__CUSTOM__'
         ? document.getElementById('inputCategory').value.trim()
         : sel.value.trim()) || '常用資源';
 
-      const payload = {
-        action: document.getElementById('formAction').value,
-        id: document.getElementById('bookmarkId').value,
-        url: document.getElementById('inputUrl').value.trim(),
-        title: document.getElementById('inputTitle').value.trim(),
-        category: catVal,
-        description: document.getElementById('inputDesc').value.trim(),
-        author: document.getElementById('inputAuthor').value.trim() || authUser.name,
-        bookmarkPassword: document.getElementById('inputBookmarkPassword').value.trim(),
-        username: authUser.username,
-        password: authUser.password
-      };
+      const rawUrl = document.getElementById('inputUrl').value.trim();
 
       try {
+        const resolvedUrl = await smartResolveUrl(rawUrl);
+        document.getElementById('inputUrl').value = resolvedUrl;
+
+        const payload = {
+          action: document.getElementById('formAction').value,
+          id: document.getElementById('bookmarkId').value,
+          url: resolvedUrl,
+          title: document.getElementById('inputTitle').value.trim(),
+          category: catVal,
+          description: document.getElementById('inputDesc').value.trim(),
+          author: document.getElementById('inputAuthor').value.trim() || authUser.name,
+          bookmarkPassword: document.getElementById('inputBookmarkPassword').value.trim(),
+          username: authUser.username,
+          password: authUser.password
+        };
+
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
