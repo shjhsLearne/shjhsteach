@@ -241,7 +241,7 @@
     <div id="bookmarkList" class="space-y-5"></div>
 
     <div class="text-center mt-12 text-[11px] font-bold opacity-40">
-      v4.3
+      v4.4
     </div>
   </main>
 
@@ -261,14 +261,31 @@
           </div>
 
           <form onsubmit="handleQuickAddSubmit(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-6">
+            <div class="sm:col-span-3">
+              <select id="quickAddCategorySelect" onchange="handleQuickCategoryChange()" title="選擇分類"
+                class="neo-input w-full px-3.5 py-2.5 text-sm font-extrabold">
+                <option value="常用資源">常用資源</option>
+              </select>
+              <div id="quickAddCustomCatWrap" class="hidden flex items-center gap-1">
+                <input type="text" id="quickAddCustomCatInput" placeholder="新分類名稱"
+                  class="neo-input w-full px-3 py-2.5 text-sm font-bold">
+                <button type="button" onclick="cancelQuickCustomCategory()" title="返回選單"
+                  class="neo-btn bg-white text-[#18181b] px-2.5 py-2.5 rounded-full text-xs shrink-0 cursor-pointer">
+                  <i class="fa-solid fa-list"></i>
+                </button>
+              </div>
+            </div>
+
             <input type="text" id="quickAddTitle" required placeholder="連結標題"
-              class="neo-input sm:col-span-4 px-4 py-2.5 text-sm font-bold">
+              class="neo-input sm:col-span-3 px-4 py-2.5 text-sm font-bold">
+
             <input type="url" id="quickAddUrl" required placeholder="https://example.com"
-              class="neo-input sm:col-span-5 px-4 py-2.5 text-sm font-medium">
+              class="neo-input sm:col-span-4 px-4 py-2.5 text-sm font-medium">
+
             <button type="submit" id="quickAddBtn"
-              class="neo-btn sm:col-span-3 bg-[#f96953] text-white rounded-full py-2.5 px-4 text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer">
+              class="neo-btn sm:col-span-2 bg-[#f96953] text-white rounded-full py-2.5 px-3 text-sm font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer">
               <i class="fa-solid fa-plus"></i>
-              <span>新增連結</span>
+              <span>新增</span>
             </button>
           </form>
 
@@ -1227,6 +1244,7 @@
           }
 
           populateCategorySelect();
+          populateQuickCategorySelect();
           updateAuthUI();
 
           if (isManual && icon) {
@@ -1250,22 +1268,66 @@
       }
     }
 
+    function populateQuickCategorySelect() {
+      const sel = document.getElementById('quickAddCategorySelect');
+      const customWrap = document.getElementById('quickAddCustomCatWrap');
+      if (!sel) return;
+
+      const prevSelected = sel.value;
+      let optionsHtml = allCategories.map(c =>
+        `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`
+      ).join('');
+      optionsHtml += `<option value="__CUSTOM__">+ 自訂新分類...</option>`;
+      sel.innerHTML = optionsHtml;
+
+      if (prevSelected && prevSelected !== '__CUSTOM__' && allCategories.some(c => c.name === prevSelected)) {
+        sel.value = prevSelected;
+      } else if (allCategories.length > 0) {
+        sel.value = allCategories[0].name;
+      }
+
+      sel.classList.remove('hidden');
+      if (customWrap) customWrap.classList.add('hidden');
+    }
+
+    function handleQuickCategoryChange() {
+      const sel = document.getElementById('quickAddCategorySelect');
+      const customWrap = document.getElementById('quickAddCustomCatWrap');
+      const customInput = document.getElementById('quickAddCustomCatInput');
+      if (sel.value === '__CUSTOM__') {
+        sel.classList.add('hidden');
+        customWrap.classList.remove('hidden');
+        customInput.value = '';
+        customInput.focus();
+      }
+    }
+
+    function cancelQuickCustomCategory() {
+      populateQuickCategorySelect();
+    }
+
     async function handleQuickAddSubmit(e) {
       e.preventDefault();
       if (!authUser) return;
 
       const titleInput = document.getElementById('quickAddTitle');
       const urlInput = document.getElementById('quickAddUrl');
+      const catSel = document.getElementById('quickAddCategorySelect');
+      const customCatInput = document.getElementById('quickAddCustomCatInput');
+
       const title = titleInput.value.trim();
       const url = urlInput.value.trim();
       if (!title || !url) return;
+
+      const defaultCat = allCategories.length > 0 ? allCategories[0].name : '常用資源';
+      const chosenCat = (catSel.value === '__CUSTOM__'
+        ? customCatInput.value.trim()
+        : catSel.value.trim()) || defaultCat;
 
       const btn = document.getElementById('quickAddBtn');
       const origHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-
-      const defaultCat = allCategories.length > 0 ? allCategories[0].name : '常用資源';
 
       try {
         const res = await fetch(API_URL, {
@@ -1275,7 +1337,7 @@
             action: 'add',
             url: url,
             title: title,
-            category: defaultCat,
+            category: chosenCat,
             description: '',
             author: authUser.name || authUser.username,
             bookmarkPassword: '',
@@ -1287,7 +1349,15 @@
         if (result.status === 'success') {
           titleInput.value = '';
           urlInput.value = '';
+          if (catSel.value === '__CUSTOM__') {
+            customCatInput.value = '';
+            catSel.value = chosenCat;
+          }
           await fetchBookmarks();
+          const updatedSel = document.getElementById('quickAddCategorySelect');
+          if (updatedSel && allCategories.some(c => c.name === chosenCat)) {
+            updatedSel.value = chosenCat;
+          }
         } else {
           alert(result.message);
         }
@@ -1755,6 +1825,7 @@
       allCategories[targetIndex] = temp;
 
       populateCategorySelect();
+      populateQuickCategorySelect();
       renderAdminWorkspace();
       syncLivePreview();
 
@@ -1831,6 +1902,7 @@
             });
           }
           populateCategorySelect();
+          populateQuickCategorySelect();
           renderAdminWorkspace();
           syncLivePreview();
           closeCategoryModal();
@@ -1905,6 +1977,7 @@
             });
           }
           populateCategorySelect();
+          populateQuickCategorySelect();
           renderAdminWorkspace();
           syncLivePreview();
           closeEditCategoryModal();
