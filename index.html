@@ -241,7 +241,7 @@
     <div id="bookmarkList" class="space-y-5"></div>
 
     <div class="text-center mt-12 text-[11px] font-bold opacity-40">
-      v4.6
+      v4.7
     </div>
   </main>
 
@@ -920,21 +920,13 @@
           </div>
         ` : '';
 
-        let bodyHtml = '';
-        if (catObj.isProtected) {
-          bodyHtml = `
-            <div class="neo-pill-btn w-full py-3 px-4 flex items-center justify-center gap-1.5 text-xs font-extrabold">
-              <i class="fa-solid fa-lock text-[#f96953]"></i>
-              <span>點擊輸入密碼解鎖此分類</span>
-            </div>
-          `;
-        } else {
-          bodyHtml = itemsInCat.map(item => `
+        const bodyHtml = itemsInCat.length > 0
+          ? itemsInCat.map(item => `
             <div class="neo-pill-btn w-full py-2.5 px-4 text-center text-sm font-extrabold truncate">
               ${item.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs mr-1.5"></i>' : ''}${escapeHtml(item.title)}
             </div>
-          `).join('');
-        }
+          `).join('')
+          : `<div class="text-center text-xs font-bold opacity-50 py-2.5">此分類尚無公開連結</div>`;
 
         sectionBlocks.push(`
           <div class="neo-category-block p-3.5 space-y-2.5">
