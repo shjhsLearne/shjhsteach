@@ -23,7 +23,7 @@ jobs:
                -L "https://api.github.com/repos/${{ github.repository }}/contents/index.html?ref=main" \
                -o index.html
 
-      - name: 2. Inject Secrets
+      - name: 2. Inject Secrets & Generate 404.html
         env:
           API_URL: ${{ secrets.GAS_API_URL }}
           SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
@@ -40,6 +40,7 @@ jobs:
             html = html.replace("__GAS_API_URL_PLACEHOLDER__", url);
             html = html.replace("__RECAPTCHA_SITE_KEY_PLACEHOLDER__", siteKey);
             fs.writeFileSync("index.html", html);
+            fs.writeFileSync("404.html", html);
           '
 
       - name: 3. Upload artifact
