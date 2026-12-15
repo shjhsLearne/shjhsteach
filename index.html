@@ -44,6 +44,18 @@
       box-shadow: 5px 5px 0px #09090b;
     }
 
+    .neo-category-block {
+      background-color: rgba(255, 255, 255, 0.55);
+      border: 2px solid #18181b;
+      border-radius: 1.25rem;
+      box-shadow: 4px 4px 0px #18181b;
+    }
+    body.theme-dark .neo-category-block {
+      background-color: rgba(39, 39, 42, 0.65);
+      border-color: #f4f4f5;
+      box-shadow: 4px 4px 0px #09090b;
+    }
+
     .neo-btn {
       border: 2px solid #18181b;
       box-shadow: 3px 3px 0px #18181b;
@@ -131,9 +143,8 @@
       border-bottom: 3px solid #f96953 !important;
     }
     .drag-over-category {
-      outline: 2px dashed #f96953;
-      outline-offset: 4px;
-      border-radius: 1rem;
+      outline: 2.5px dashed #f96953 !important;
+      outline-offset: 2px;
     }
 
     @keyframes countdownCircle {
@@ -158,7 +169,7 @@
 <body class="min-h-screen selection:bg-[#f96953]/20">
 
   <nav class="sticky top-0 z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
-    <a href="javascript:void(0)" onclick="reloadCurrentPage()" title="重新載入頁面"
+    <a href="" onclick="reloadCurrentPage(event)" title="重新載入頁面"
       class="text-lg sm:text-2xl font-black tracking-tight flex items-center select-none min-w-0 truncate cursor-pointer hover:opacity-80 transition">
       <span id="brandLogoText" class="truncate"></span><span id="brandLogoDot" class="hidden text-[#f96953]">.</span>
     </a>
@@ -176,7 +187,7 @@
         <span class="hidden sm:inline">分享</span>
       </button>
 
-      <button type="button" onclick="fetchBookmarks()" title="重新同步"
+      <button type="button" onclick="handleManualRefresh()" id="refreshBtn" title="重新同步雲端資料"
         class="neo-btn bg-white text-[#18181b] w-9 h-9 rounded-full text-sm inline-flex items-center justify-center cursor-pointer">
         <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
       </button>
@@ -227,10 +238,10 @@
       <p id="emptyStateTitle" class="text-sm font-bold opacity-75"></p>
     </div>
 
-    <div id="bookmarkList" class="space-y-6"></div>
+    <div id="bookmarkList" class="space-y-5"></div>
 
     <div class="text-center mt-12 text-[11px] font-bold opacity-40">
-      v4.1
+      v4.2
     </div>
   </main>
 
@@ -261,7 +272,7 @@
             </button>
           </form>
 
-          <div id="adminCategoryGroups" class="space-y-6"></div>
+          <div id="adminCategoryGroups" class="space-y-5"></div>
         </section>
 
         <section class="neo-box p-6 sm:p-7">
@@ -352,7 +363,7 @@
           <p id="previewHandleText" class="text-xs font-bold opacity-60 mt-0.5 empty:hidden"></p>
           <p id="previewBioText" class="text-xs font-medium text-center opacity-80 whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
 
-          <div id="previewLinksContainer" class="w-full mt-6 space-y-5"></div>
+          <div id="previewLinksContainer" class="w-full mt-6 space-y-4"></div>
         </div>
       </div>
 
@@ -634,6 +645,7 @@
     let unlockedCategories = new Set();
     let errorToastTimer = null;
     let isDataLoaded = false;
+    let isFetching = false;
 
     document.addEventListener('DOMContentLoaded', () => {
       if (!FORCE_PUBLIC_VIEW) {
@@ -644,8 +656,13 @@
       setInterval(checkAuthExpiration, 5000);
     });
 
-    function reloadCurrentPage() {
-      window.location.reload();
+    function reloadCurrentPage(e) {
+      if (e) e.preventDefault();
+      window.location.href = window.location.href;
+    }
+
+    function handleManualRefresh() {
+      fetchBookmarks(true);
     }
 
     function openPublicInNewTab() {
@@ -818,11 +835,11 @@
       const sectionBlocks = [];
 
       visibleCats.forEach(catObj => {
-        const itemsInCat = allBookmarks.filter(b => (b.category || '常用資源') === catObj.name);
+        const itemsInCat = allBookmarks.filter(b => (b.category || '常用資源') === catObj.name && !b.hidden);
         if (!catObj.isProtected && itemsInCat.length === 0) return;
 
         const headerHtml = showCategoryHeaders ? `
-          <div class="flex items-center justify-center mb-2">
+          <div class="flex items-center justify-center mb-2.5">
             <span class="text-[11px] font-extrabold tracking-wider px-3 py-0.5 rounded-full bg-black/5 inline-flex items-center gap-1">
               ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-[9px]"></i>' : ''}
               <span>${escapeHtml(catObj.name)}</span>
@@ -840,14 +857,14 @@
           `;
         } else {
           bodyHtml = itemsInCat.map(item => `
-            <div class="neo-pill-btn w-full py-3 px-4 text-center text-sm font-extrabold truncate">
+            <div class="neo-pill-btn w-full py-2.5 px-4 text-center text-sm font-extrabold truncate">
               ${item.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs mr-1.5"></i>' : ''}${escapeHtml(item.title)}
             </div>
           `).join('');
         }
 
         sectionBlocks.push(`
-          <div class="space-y-2.5">
+          <div class="neo-category-block p-3.5 space-y-2.5">
             ${headerHtml}
             <div class="space-y-2.5">${bodyHtml}</div>
           </div>
@@ -1129,16 +1146,21 @@
       });
     }
 
-    async function fetchBookmarks() {
+    async function fetchBookmarks(isManual = false) {
+      if (isFetching) return;
+      isFetching = true;
+
       const loading = document.getElementById('loadingState');
       const icon = document.getElementById('refreshIcon');
+      const refreshBtn = document.getElementById('refreshBtn');
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
 
       if (!isDataLoaded) {
         loading.classList.remove('hidden');
         loading.classList.add('flex');
       }
-      icon?.classList.add('fa-spin');
+      if (icon) icon.classList.add('fa-spin');
+      if (refreshBtn) refreshBtn.disabled = true;
 
       try {
         let res;
@@ -1153,7 +1175,7 @@
             })
           });
         } else {
-          res = await fetch(API_URL);
+          res = await fetch(`${API_URL}?t=${Date.now()}`);
         }
 
         const result = await res.json();
@@ -1164,7 +1186,7 @@
             applySiteSettings();
           }
 
-          allBookmarks = result.data || [];
+          allBookmarks = (result.data || []).map(b => Object.assign({}, b, { hidden: b.hidden === true }));
           if (!isLoggedIn) {
             unlockedCategories.clear();
           }
@@ -1202,6 +1224,13 @@
 
           populateCategorySelect();
           updateAuthUI();
+
+          if (isManual && icon) {
+            icon.className = 'fa-solid fa-check text-emerald-600';
+            setTimeout(() => {
+              icon.className = 'fa-solid fa-rotate-right';
+            }, 900);
+          }
         } else {
           alert('讀取失敗：' + result.message);
         }
@@ -1209,9 +1238,11 @@
         console.error(err);
         alert('無法連線至雲端資料庫，請檢查網路狀態。');
       } finally {
+        isFetching = false;
         loading.classList.add('hidden');
         loading.classList.remove('flex');
-        icon?.classList.remove('fa-spin');
+        if (icon) icon.classList.remove('fa-spin');
+        if (refreshBtn) refreshBtn.disabled = false;
       }
     }
 
@@ -1276,70 +1307,87 @@
         const emptyDropAttr = `ondragover="handleCategoryDragOver(event)" ondragleave="handleCategoryDragLeave(event)" ondrop="handleDropToCategory(event, '${escapeHtml(catObj.name)}')"`;
 
         const itemsHtml = itemsInCat.length > 0
-          ? itemsInCat.map(({ item, idx }) => `
-            <div id="row-idx-${idx}" class="bookmark-row rounded-2xl border-[2px] border-[#18181b] bg-[#faf6ee] p-3.5 transition"
-              ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})">
-              <div class="flex items-center gap-2.5">
-                <div class="flex flex-col items-center gap-1 shrink-0">
-                  <button type="button" onclick="moveBookmarkStep(${idx}, -1)" title="上移"
-                    class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#f96953] hover:text-white text-xs flex items-center justify-center transition cursor-pointer">
-                    <i class="fa-solid fa-arrow-up"></i>
-                  </button>
-                  <button type="button" onclick="moveBookmarkStep(${idx}, 1)" title="下移"
-                    class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#f96953] hover:text-white text-xs flex items-center justify-center transition cursor-pointer">
-                    <i class="fa-solid fa-arrow-down"></i>
-                  </button>
-                </div>
+          ? itemsInCat.map(({ item, idx }) => {
+            const visibilityBadgeClass = item.hidden
+              ? 'bg-zinc-200 text-zinc-600 border-[#18181b]/40 hover:bg-zinc-300'
+              : 'bg-emerald-100 text-emerald-800 border-[#18181b] hover:bg-emerald-200';
+            const cardOpacityClass = item.hidden ? 'opacity-65' : '';
 
-                <div class="flex-1 min-w-0 space-y-2">
-                  <div class="flex items-center gap-1.5">
-                    <span draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()"
-                      title="拖曳移動排序或跨分類"
-                      class="cursor-grab active:cursor-grabbing text-zinc-400 hover:text-[#18181b] px-1">
-                      <i class="fa-solid fa-grip-vertical"></i>
-                    </span>
-                    <div class="neo-input w-full px-3.5 py-1.5 text-sm font-extrabold truncate select-all">
-                      ${escapeHtml(item.title)}
+            return `
+              <div id="row-idx-${idx}" class="bookmark-row rounded-2xl border-[2px] border-[#18181b] bg-white p-3.5 transition ${cardOpacityClass}"
+                ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})">
+                <div class="flex items-center gap-2.5">
+                  <div class="flex flex-col items-center gap-1 shrink-0">
+                    <button type="button" onclick="moveBookmarkStep(${idx}, -1)" title="上移"
+                      class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#f96953] hover:text-white text-xs flex items-center justify-center transition cursor-pointer">
+                      <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+                    <button type="button" onclick="moveBookmarkStep(${idx}, 1)" title="下移"
+                      class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#f96953] hover:text-white text-xs flex items-center justify-center transition cursor-pointer">
+                      <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                  </div>
+
+                  <div class="flex-1 min-w-0 space-y-2">
+                    <div class="flex items-center gap-1.5">
+                      <span draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()"
+                        title="拖曳移動排序或跨分類"
+                        class="cursor-grab active:cursor-grabbing text-zinc-400 hover:text-[#18181b] px-1">
+                        <i class="fa-solid fa-grip-vertical"></i>
+                      </span>
+                      <div class="neo-input w-full px-3.5 py-1.5 text-sm font-extrabold truncate">
+                        ${escapeHtml(item.title)}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 pl-5">
+                      <div class="neo-input w-full px-3.5 py-1.5 text-xs font-medium text-zinc-600 truncate">
+                        ${item.isProtected ? '🔒 已設定存取密碼' : escapeHtml(item.url)}
+                      </div>
                     </div>
                   </div>
-                  <div class="flex items-center gap-1.5 pl-5">
-                    <div class="neo-input w-full px-3.5 py-1.5 text-xs font-medium text-zinc-600 truncate select-all">
-                      ${item.isProtected ? '🔒 已設定存取密碼' : escapeHtml(item.url)}
+
+                  <div class="flex flex-col items-end gap-2 shrink-0 pl-1">
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="openBookmarkModal('edit', allBookmarks[${idx}])" title="編輯詳細設定"
+                        class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer">
+                        <i class="fa-solid fa-pen"></i>
+                      </button>
+                      <button type="button" onclick="duplicateBookmarkByIdx(${idx})" title="複製書籤"
+                        class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-emerald-100 text-xs flex items-center justify-center cursor-pointer">
+                        <i class="fa-regular fa-clone"></i>
+                      </button>
+                      <button type="button" onclick="deleteBookmarkByIdx(${idx})" title="刪除書籤"
+                        class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-red-600 hover:bg-red-100 text-xs flex items-center justify-center cursor-pointer">
+                        <i class="fa-regular fa-trash-can"></i>
+                      </button>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                      ${item.isProtected ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 border border-[#18181b] text-[#18181b]">🔒 密碼</span>' : ''}
+                      <button type="button" onclick="toggleBookmarkVisibility(${idx})"
+                        title="點擊切換公開或隱藏"
+                        class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border transition cursor-pointer ${visibilityBadgeClass}">
+                        ${item.hidden ? '已隱藏' : '公開'}
+                      </button>
                     </div>
                   </div>
-                </div>
-
-                <div class="flex flex-col items-end gap-2 shrink-0 pl-1">
-                  <div class="flex items-center gap-1">
-                    <button type="button" onclick="openBookmarkModal('edit', allBookmarks[${idx}])" title="編輯詳細設定"
-                      class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer">
-                      <i class="fa-solid fa-pen"></i>
-                    </button>
-                    <button type="button" onclick="duplicateBookmarkByIdx(${idx})" title="複製書籤"
-                      class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-emerald-100 text-xs flex items-center justify-center cursor-pointer">
-                      <i class="fa-regular fa-clone"></i>
-                    </button>
-                    <button type="button" onclick="deleteBookmarkByIdx(${idx})" title="刪除書籤"
-                      class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-red-600 hover:bg-red-100 text-xs flex items-center justify-center cursor-pointer">
-                      <i class="fa-regular fa-trash-can"></i>
-                    </button>
-                  </div>
-
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white border border-[#18181b]/30 text-[#18181b]">
-                    ${item.isProtected ? '🔒 需密碼' : '公開'}
-                  </span>
                 </div>
               </div>
-            </div>
-          `).join('')
-          : `<div ${emptyDropAttr} class="category-drop-zone text-center text-xs font-bold opacity-55 py-5 rounded-2xl border-2 border-dashed border-[#18181b]/25">此分類尚無連結，可直接拖曳連結至此</div>`;
+            `;
+          }).join('')
+          : `<div ${emptyDropAttr} class="category-drop-zone text-center text-xs font-bold opacity-55 py-5 rounded-2xl border-2 border-dashed border-[#18181b]/25 bg-white/50">此分類尚無連結，可直接拖曳連結至此</div>`;
+
+        const blockOpacityClass = catObj.hidden ? 'opacity-75' : '';
 
         return `
-          <div class="space-y-2.5">
-            <div ${emptyDropAttr} class="category-drop-zone flex items-center justify-between gap-2 pb-1 border-b-2 border-[#18181b]/15">
-              <div class="flex items-center gap-1.5">
-                <span class="text-sm font-black">${escapeHtml(catObj.name)}</span>
-                ${catObj.isProtected ? '<i class="fa-solid fa-lock text-xs text-[#f96953]"></i>' : ''}
+          <div ${emptyDropAttr} class="category-drop-zone neo-category-block p-4 sm:p-5 space-y-3.5 transition ${blockOpacityClass}">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#18181b]/15">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-xs sm:text-sm font-black text-[#18181b] inline-flex items-center gap-1.5">
+                  ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs"></i>' : ''}
+                  <span>${escapeHtml(catObj.name)}</span>
+                </span>
+                <span class="text-[11px] font-bold opacity-60">${itemsInCat.length} 筆</span>
               </div>
 
               <div class="flex items-center gap-1.5">
@@ -1374,6 +1422,42 @@
       }).join('');
 
       container.innerHTML = html;
+    }
+
+    async function toggleBookmarkVisibility(idx) {
+      if (!authUser || !allBookmarks[idx]) return;
+      const item = allBookmarks[idx];
+      const nextHidden = !item.hidden;
+      item.hidden = nextHidden;
+
+      renderAdminWorkspace();
+      syncLivePreview();
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'toggleBookmarkHidden',
+            id: item.id,
+            hidden: nextHidden,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status !== 'success') {
+          item.hidden = !nextHidden;
+          renderAdminWorkspace();
+          syncLivePreview();
+          alert(result.message);
+        }
+      } catch {
+        item.hidden = !nextHidden;
+        renderAdminWorkspace();
+        syncLivePreview();
+        alert('更新書籤顯示狀態失敗，請檢查網路狀態。');
+      }
     }
 
     async function moveBookmarkStep(idx, direction) {
@@ -1496,7 +1580,7 @@
       const container = document.getElementById('categoryBar');
       if (!isDataLoaded || !container) return;
 
-      const usedCategories = new Set(allBookmarks.map(b => (b.category || '常用資源').trim()));
+      const usedCategories = new Set(allBookmarks.filter(b => !b.hidden).map(b => (b.category || '常用資源').trim()));
       const visibleCats = allCategories.filter(c => !c.hidden && (usedCategories.has(c.name) || c.isProtected));
 
       if (visibleCats.length <= 1) {
@@ -1563,6 +1647,7 @@
       const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
       const indexedList = allBookmarks.map((item, idx) => ({ item, idx }));
       const filtered = indexedList.filter(({ item }) => {
+        if (item.hidden) return false;
         const matchCat = currentCategory === '全部' || item.category === currentCategory;
         const matchKw = !keyword ||
           item.title.toLowerCase().includes(keyword) ||
@@ -1628,7 +1713,7 @@
         const headerHtml = showHeader ? `
           <div class="flex items-center justify-center">
             <button type="button" onclick="toggleCategoryCollapse('${escapeHtml(catObj.name)}')"
-              class="text-xs font-extrabold tracking-wider px-3.5 py-1 rounded-full bg-black/5 hover:bg-black/10 inline-flex items-center gap-1.5 transition cursor-pointer">
+              class="text-xs font-extrabold tracking-wider px-4 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-[#18181b] inline-flex items-center gap-1.5 transition cursor-pointer">
               <i class="fa-solid ${collapseIcon} text-[10px]"></i>
               ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-[10px]"></i>' : ''}
               <span>${escapeHtml(catObj.name)}</span>
@@ -1637,7 +1722,7 @@
         ` : '';
 
         sectionsHtml.push(`
-          <section class="space-y-3">
+          <section class="neo-category-block p-4 space-y-3.5">
             ${headerHtml}
             <div class="space-y-3.5 ${isCollapsed ? 'hidden' : ''}">
               ${bodyHtml}
