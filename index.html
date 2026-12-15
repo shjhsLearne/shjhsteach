@@ -241,7 +241,7 @@
     <div id="bookmarkList" class="space-y-5"></div>
 
     <div class="text-center mt-12 text-[11px] font-bold opacity-40">
-      v4.2
+      v4.3
     </div>
   </main>
 
@@ -437,26 +437,30 @@
     </div>
   </div>
 
-  <div id="categoryPasswordModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div id="editCategoryModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="neo-box max-w-sm w-full p-6">
       <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
-        <h2 class="text-lg font-black">分類密碼設定</h2>
-        <button type="button" onclick="closeCategoryPasswordModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
+        <h2 class="text-lg font-black">編輯分類</h2>
+        <button type="button" onclick="closeEditCategoryModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
 
-      <form onsubmit="handleCategoryPasswordSubmit(event)" class="space-y-4 mt-4">
+      <form onsubmit="handleEditCategorySubmit(event)" class="space-y-4 mt-4">
         <input type="hidden" id="editCatIndex" value="">
         <div>
-          <p id="editCatNameTitle" class="text-sm font-black bg-[#d0c3f1]/40 px-3 py-2 rounded-xl mb-3 text-center"></p>
-          <label class="block text-xs font-extrabold mb-1.5">設定密碼（留空代表取消密碼保護）</label>
+          <label class="block text-xs font-extrabold mb-1.5">分類名稱 *</label>
+          <input type="text" id="editCatNameInput" required
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold mb-1.5">分類瀏覽密碼（留空代表公開）</label>
           <input type="text" id="editCatPasswordInput" placeholder="1234"
             class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeCategoryPasswordModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
-          <button type="submit" id="saveCatPassBtn" class="neo-btn bg-[#f96953] text-white px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">
+          <button type="button" onclick="closeEditCategoryModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
+          <button type="submit" id="saveEditCatBtn" class="neo-btn bg-[#f96953] text-white px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">
             儲存設定
           </button>
         </div>
@@ -1000,7 +1004,7 @@
         unlockedCategories.clear();
         closeBookmarkModal();
         closeCategoryModal();
-        closeCategoryPasswordModal();
+        closeEditCategoryModal();
         updateAuthUI();
         fetchBookmarks();
         alert(`登入已超過 ${mins} 分鐘，系統已自動登出。`);
@@ -1382,15 +1386,15 @@
         return `
           <div ${emptyDropAttr} class="category-drop-zone neo-category-block p-4 sm:p-5 space-y-3.5 transition ${blockOpacityClass}">
             <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#18181b]/15">
-              <div class="flex items-center gap-2">
-                <span class="px-3 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-xs sm:text-sm font-black text-[#18181b] inline-flex items-center gap-1.5">
-                  ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs"></i>' : ''}
-                  <span>${escapeHtml(catObj.name)}</span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-3 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-xs sm:text-sm font-black text-[#18181b] inline-flex items-center gap-1.5 truncate">
+                  ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs shrink-0"></i>' : ''}
+                  <span class="truncate">${escapeHtml(catObj.name)}</span>
                 </span>
-                <span class="text-[11px] font-bold opacity-60">${itemsInCat.length} 筆</span>
+                <span class="text-[11px] font-bold opacity-60 shrink-0">${itemsInCat.length} 筆</span>
               </div>
 
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="moveCategoryOrder(${catIndex}, -1)" ${catIndex === 0 ? 'disabled' : ''}
                   title="分類上移"
                   class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-30 text-xs flex items-center justify-center cursor-pointer">
@@ -1401,10 +1405,10 @@
                   class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-30 text-xs flex items-center justify-center cursor-pointer">
                   <i class="fa-solid fa-arrow-down"></i>
                 </button>
-                <button type="button" onclick="openCategoryPasswordModal(${catIndex})"
-                  title="設定分類密碼"
-                  class="w-7 h-7 rounded-full border border-[#18181b] text-xs flex items-center justify-center cursor-pointer ${catObj.isProtected ? 'bg-[#f96953] text-white' : 'bg-white text-[#18181b]'}">
-                  <i class="fa-solid ${catObj.isProtected ? 'fa-lock' : 'fa-unlock'}"></i>
+                <button type="button" onclick="openEditCategoryModal(${catIndex})"
+                  title="編輯分類名稱與密碼"
+                  class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer">
+                  <i class="fa-solid fa-pen"></i>
                 </button>
                 <button type="button" onclick="toggleCategoryVisibility(${catIndex})"
                   title="${catObj.hidden ? '已隱藏（點擊切換為公開）' : '公開中（點擊切換為隱藏）'}"
@@ -1841,32 +1845,36 @@
       }
     }
 
-    function openCategoryPasswordModal(catIndex) {
+    function openEditCategoryModal(catIndex) {
       if (!authUser) return;
       const catObj = allCategories[catIndex];
       if (!catObj) return;
       document.getElementById('editCatIndex').value = catIndex;
-      document.getElementById('editCatNameTitle').textContent = catObj.name;
+      document.getElementById('editCatNameInput').value = catObj.name;
       document.getElementById('editCatPasswordInput').value = catObj.password || '';
-      document.getElementById('categoryPasswordModal').classList.remove('hidden');
-      document.getElementById('categoryPasswordModal').classList.add('flex');
-      document.getElementById('editCatPasswordInput').focus();
+      document.getElementById('editCategoryModal').classList.remove('hidden');
+      document.getElementById('editCategoryModal').classList.add('flex');
+      document.getElementById('editCatNameInput').focus();
     }
 
-    function closeCategoryPasswordModal() {
-      document.getElementById('categoryPasswordModal').classList.add('hidden');
-      document.getElementById('categoryPasswordModal').classList.remove('flex');
+    function closeEditCategoryModal() {
+      document.getElementById('editCategoryModal').classList.add('hidden');
+      document.getElementById('editCategoryModal').classList.remove('flex');
     }
 
-    async function handleCategoryPasswordSubmit(e) {
+    async function handleEditCategorySubmit(e) {
       e.preventDefault();
       if (!authUser) return;
       const catIndex = parseInt(document.getElementById('editCatIndex').value, 10);
       const catObj = allCategories[catIndex];
       if (!catObj) return;
 
+      const oldName = catObj.name;
+      const nextName = document.getElementById('editCatNameInput').value.trim();
       const nextPass = document.getElementById('editCatPasswordInput').value.trim();
-      const btn = document.getElementById('saveCatPassBtn');
+      if (!nextName) return;
+
+      const btn = document.getElementById('saveEditCatBtn');
       btn.disabled = true;
       btn.textContent = '儲存中...';
 
@@ -1875,8 +1883,9 @@
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            action: 'updateCategorySettings',
-            category: catObj.name,
+            action: 'editCategory',
+            oldCategory: oldName,
+            newCategory: nextName,
             hidden: catObj.hidden,
             categoryPassword: nextPass,
             username: authUser.username,
@@ -1885,16 +1894,25 @@
         });
         const result = await res.json();
         if (result.status === 'success') {
+          catObj.name = nextName;
           catObj.password = nextPass;
           catObj.isProtected = nextPass.length > 0;
+          if (oldName !== nextName) {
+            allBookmarks.forEach(b => {
+              if (b.category === oldName) {
+                b.category = nextName;
+              }
+            });
+          }
+          populateCategorySelect();
           renderAdminWorkspace();
           syncLivePreview();
-          closeCategoryPasswordModal();
+          closeEditCategoryModal();
         } else {
           alert(result.message);
         }
       } catch {
-        alert('更新分類密碼失敗，請檢查網路狀態。');
+        alert('更新分類失敗，請檢查網路狀態。');
       } finally {
         btn.disabled = false;
         btn.textContent = '儲存設定';
