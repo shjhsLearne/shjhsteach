@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>三峽國中科技領域資源網</title>
+  <title>測試國中領域資源網</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -49,7 +49,7 @@
   <header class="relative z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
     <a href="" onclick="reloadCurrentPage(event)" aria-label="重新載入首頁"
       class="text-lg sm:text-2xl font-black tracking-tight flex items-center min-w-0 truncate cursor-pointer hover:opacity-85 transition">
-      <span id="brandLogoText" class="truncate">三峽國中科技領域資源網</span><span id="brandLogoDot" class="text-[#c93b26]" aria-hidden="true">.</span>
+      <span id="brandLogoText" class="truncate">測試國中領域資源網</span><span id="brandLogoDot" class="text-[#c93b26]" aria-hidden="true">.</span>
     </a>
 
     <nav aria-label="主要功能導覽" class="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -69,7 +69,7 @@
       </button>
 
       <button type="button" onclick="openLoginModal(this)" id="loginBtn"
-        class="neo-btn neo-primary px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
+        class="hidden neo-btn neo-primary px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold items-center gap-1.5 cursor-pointer">
         <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>登入</span>
       </button>
 
@@ -93,10 +93,10 @@
     <div id="publicViewContainer" class="hidden max-w-md mx-auto px-4 pt-4 pb-24">
       <div class="text-center mb-6">
         <div class="w-24 h-24 mx-auto rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] shadow-[4px_4px_0_#18181b] flex items-center justify-center overflow-hidden mb-3">
-          <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true">三</span>
+          <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true">測</span>
           <img id="publicAvatarImg" src="" alt="網站識別圖示" class="hidden w-full h-full object-cover">
         </div>
-        <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]">三峽國中科技領域資源網</h1>
+        <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]">測試國中領域資源網</h1>
         <p id="publicHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
         <p id="publicBioText" class="text-sm font-medium whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
 
@@ -115,10 +115,11 @@
       </div>
 
       <div id="bookmarkList" class="space-y-5"></div>
-      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.1</footer>
+      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.2</footer>
     </div>
 
     <div id="adminDashboardContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-8 pt-2 pb-24">
+      <h1 class="sr-only">書籤與分類管理後台</h1>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div class="lg:col-span-7 space-y-7">
           <section aria-labelledby="heading-link-mgmt" class="neo-box p-6 sm:p-7">
@@ -216,10 +217,10 @@
           <h2 id="heading-live-preview" class="text-xs font-extrabold tracking-wider mb-3">即時預覽</h2>
           <div class="phone-frame w-full max-w-[340px] min-h-[580px] max-h-[82vh] overflow-y-auto no-scrollbar px-5 py-8 flex flex-col items-center">
             <div class="w-20 h-20 rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] flex items-center justify-center overflow-hidden mb-3 shrink-0">
-              <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]" aria-hidden="true">三</span>
+              <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]" aria-hidden="true">測</span>
               <img id="previewAvatarImg" src="" alt="預覽頭像" class="hidden w-full h-full object-cover">
             </div>
-            <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug">三峽國中科技領域資源網</h3>
+            <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug">測試國中領域資源網</h3>
             <p id="previewHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
             <p id="previewBioText" class="text-xs font-medium text-center whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
             <div id="previewLinksContainer" class="w-full mt-6 space-y-4"></div>
@@ -431,11 +432,13 @@
 
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
-    const FORCE_PUBLIC_VIEW = new URLSearchParams(window.location.search).get('view') === 'public';
+    const SEARCH_PARAMS = new URLSearchParams(window.location.search);
+    const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
+    const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
     let siteSettings = {}, allBookmarks = [], allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
     let currentCategory = '全部', authUser = null, draggedBookmarkIndex = null;
     let collapsedCategories = new Set(), unlockedCategories = new Set();
-    let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null;
+    let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null, platformPrompted = false;
 
     document.addEventListener('DOMContentLoaded', () => {
       if (!FORCE_PUBLIC_VIEW) restoreAuthSession();
@@ -461,6 +464,11 @@
       }
     });
 
+    function getBasePageUrl() {
+      const cleanPath = window.location.pathname.replace(/\/platform\/?$/i, '/') || '/';
+      return `${window.location.origin}${cleanPath}`;
+    }
+
     function openModalWithFocus(modalId, triggerEl, focusInputId) {
       lastTriggerEl = triggerEl || document.activeElement;
       activeModalId = modalId;
@@ -477,7 +485,7 @@
     }
 
     function reloadCurrentPage(e) { if (e) e.preventDefault(); window.location.href = window.location.href; }
-    function openPublicInNewTab() { window.open(`${window.location.origin}${window.location.pathname}?view=public`, '_blank', 'noopener,noreferrer'); }
+    function openPublicInNewTab() { window.open(`${getBasePageUrl()}?view=public`, '_blank', 'noopener,noreferrer'); }
 
     function probeProtocol(url, timeoutMs = 2200) {
       return new Promise((resolve) => {
@@ -520,9 +528,9 @@
     function selectPageTheme(mode) { document.getElementById('setBgTheme').value = mode; siteSettings.bgTheme = mode; applyThemeMode(mode); }
 
     function applySiteSettings() {
-      const title = siteSettings.siteTitle || document.title || '三峽國中科技領域資源網';
+      const title = siteSettings.siteTitle || document.title || '測試國中領域資源網';
       const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
-      const initialChar = (title || badge || 'S').replace(/^@/, '').charAt(0).toUpperCase();
+      const initialChar = (title || badge || '測').replace(/^@/, '').charAt(0).toUpperCase();
       document.title = title;
       applyThemeMode(siteSettings.bgTheme);
       document.getElementById('brandLogoText').textContent = title;
@@ -566,9 +574,9 @@
     }
 
     function syncLivePreview() {
-      const title = siteSettings.siteTitle || document.title || '三峽國中科技領域資源網';
+      const title = siteSettings.siteTitle || document.title || '測試國中領域資源網';
       const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
-      const initialChar = (title || badge || 'S').replace(/^@/, '').charAt(0).toUpperCase();
+      const initialChar = (title || badge || '測').replace(/^@/, '').charAt(0).toUpperCase();
       document.getElementById('previewSiteTitle').textContent = title;
       document.getElementById('previewHandleText').textContent = badge;
       document.getElementById('previewBioText').textContent = bio;
@@ -661,7 +669,11 @@
 
     function updateAuthUI() {
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
-      document.getElementById('loginBtn').classList.toggle('hidden', isLoggedIn);
+      const showLoginBtn = !isLoggedIn && IS_PLATFORM_ROUTE && !FORCE_PUBLIC_VIEW;
+      const loginBtn = document.getElementById('loginBtn');
+      loginBtn.classList.toggle('hidden', !showLoginBtn);
+      loginBtn.classList.toggle('inline-flex', showLoginBtn);
+
       document.getElementById('logoutBtn').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('userBadge').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('userBadge').classList.toggle('inline-flex', isLoggedIn);
@@ -672,7 +684,17 @@
       if (!isDataLoaded) { document.getElementById('publicViewContainer').classList.add('hidden'); document.getElementById('adminDashboardContainer').classList.add('hidden'); return; }
       document.getElementById('adminDashboardContainer').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('publicViewContainer').classList.toggle('hidden', isLoggedIn);
-      if (isLoggedIn) { renderAdminWorkspace(); syncLivePreview(); } else { renderPublicCategories(); renderPublicBookmarks(); }
+      if (isLoggedIn) {
+        renderAdminWorkspace();
+        syncLivePreview();
+      } else {
+        renderPublicCategories();
+        renderPublicBookmarks();
+        if (IS_PLATFORM_ROUTE && !FORCE_PUBLIC_VIEW && !platformPrompted) {
+          platformPrompted = true;
+          openLoginModal();
+        }
+      }
     }
 
     function openLoginModal(triggerEl = null) { openModalWithFocus('loginModal', triggerEl, 'loginUsername'); }
@@ -693,7 +715,7 @@
           localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
           document.getElementById('loginPassword').value = '';
           if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
-          if (FORCE_PUBLIC_VIEW) window.history.replaceState({}, '', window.location.pathname);
+          if (FORCE_PUBLIC_VIEW) window.history.replaceState({}, '', getBasePageUrl());
           closeModalById('loginModal'); updateAuthUI(); await fetchBookmarks();
         } else { if (typeof grecaptcha !== 'undefined') grecaptcha.reset(); alert(result.message); }
       } catch { alert('登入連線失敗，請檢查網路狀態。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
@@ -707,7 +729,7 @@
     }
 
     function openShareModal(triggerEl = null) {
-      const url = `${window.location.origin}${window.location.pathname}`;
+      const url = getBasePageUrl();
       document.getElementById('shareUrlInput').value = url;
       document.getElementById('shareQrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
       openModalWithFocus('shareModal', triggerEl, 'shareUrlInput');
