@@ -157,15 +157,16 @@
 </head>
 <body class="min-h-screen selection:bg-[#f96953]/20">
 
-  <nav class="sticky top-0 z-30 px-4 sm:px-8 py-4 flex items-center justify-between max-w-6xl mx-auto">
-    <a href="javascript:void(0)" onclick="switchPreviewMode(false)" class="text-2xl font-black tracking-tight flex items-center select-none">
-      <span id="brandLogoText">LINKGO</span><span class="text-[#f96953]">.</span>
+  <nav class="sticky top-0 z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
+    <a href="javascript:void(0)" onclick="reloadCurrentPage()" title="重新載入頁面"
+      class="text-lg sm:text-2xl font-black tracking-tight flex items-center select-none min-w-0 truncate cursor-pointer hover:opacity-80 transition">
+      <span id="brandLogoText" class="truncate"></span><span id="brandLogoDot" class="hidden text-[#f96953]">.</span>
     </a>
 
-    <div class="flex items-center gap-2.5">
-      <button type="button" onclick="togglePreviewMode()" id="togglePreviewBtn"
-        class="hidden neo-btn bg-white text-[#18181b] px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold items-center gap-1.5 cursor-pointer">
-        <span id="togglePreviewLabel">查看公開頁面</span>
+    <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <button type="button" onclick="openPublicInNewTab()" id="openPublicTabBtn"
+        class="hidden neo-btn bg-white text-[#18181b] px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold items-center gap-1.5 cursor-pointer">
+        <span>查看公開頁面</span>
         <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
       </button>
 
@@ -202,14 +203,6 @@
   </div>
 
   <main id="publicViewContainer" class="hidden max-w-md mx-auto px-4 pt-4 pb-24">
-    <div id="publicBackToAdminBar" class="hidden mb-4 text-center">
-      <button type="button" onclick="switchPreviewMode(false)"
-        class="neo-btn bg-[#f96953] text-white px-4 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
-        <i class="fa-solid fa-arrow-left"></i>
-        <span>返回後台管理</span>
-      </button>
-    </div>
-
     <div class="text-center mb-6">
       <div id="publicAvatarWrap" class="w-24 h-24 mx-auto rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] shadow-[4px_4px_0px_#18181b] flex items-center justify-center overflow-hidden mb-3">
         <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]"></span>
@@ -237,7 +230,7 @@
     <div id="bookmarkList" class="space-y-6"></div>
 
     <div class="text-center mt-12 text-[11px] font-bold opacity-40">
-      v4.0
+      v4.1
     </div>
   </main>
 
@@ -349,7 +342,7 @@
       <div class="lg:col-span-5 lg:sticky lg:top-24 flex flex-col items-center">
         <div class="text-xs font-extrabold tracking-wider mb-3 opacity-80">即時預覽</div>
 
-        <div class="phone-frame w-full max-w-[340px] min-h-[580px] px-5 py-8 flex flex-col items-center">
+        <div class="phone-frame w-full max-w-[340px] min-h-[580px] max-h-[80vh] overflow-y-auto no-scrollbar px-5 py-8 flex flex-col items-center">
           <div class="w-20 h-20 rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] flex items-center justify-center overflow-hidden mb-3 shrink-0">
             <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]"></span>
             <img id="previewAvatarImg" src="" alt="" class="hidden w-full h-full object-cover">
@@ -359,7 +352,7 @@
           <p id="previewHandleText" class="text-xs font-bold opacity-60 mt-0.5 empty:hidden"></p>
           <p id="previewBioText" class="text-xs font-medium text-center opacity-80 whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
 
-          <div id="previewLinksContainer" class="w-full mt-6 space-y-3.5"></div>
+          <div id="previewLinksContainer" class="w-full mt-6 space-y-5"></div>
         </div>
       </div>
 
@@ -629,13 +622,13 @@
 
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
+    const FORCE_PUBLIC_VIEW = new URLSearchParams(window.location.search).get('view') === 'public';
 
     let siteSettings = {};
     let allBookmarks = [];
     let allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
     let currentCategory = '全部';
     let authUser = null;
-    let isPreviewPublic = false;
     let draggedBookmarkIndex = null;
     let collapsedCategories = new Set();
     let unlockedCategories = new Set();
@@ -643,11 +636,22 @@
     let isDataLoaded = false;
 
     document.addEventListener('DOMContentLoaded', () => {
-      restoreAuthSession();
+      if (!FORCE_PUBLIC_VIEW) {
+        restoreAuthSession();
+      }
       updateAuthUI();
       fetchBookmarks();
       setInterval(checkAuthExpiration, 5000);
     });
+
+    function reloadCurrentPage() {
+      window.location.reload();
+    }
+
+    function openPublicInNewTab() {
+      const publicUrl = `${window.location.origin}${window.location.pathname}?view=public`;
+      window.open(publicUrl, '_blank', 'noopener,noreferrer');
+    }
 
     function getAutoLogoutMs() {
       const mins = parseInt(siteSettings.autoLogoutMinutes, 10);
@@ -692,6 +696,13 @@
 
       if (title) document.title = title;
       applyThemeMode(siteSettings.bgTheme);
+
+      const brandText = document.getElementById('brandLogoText');
+      const brandDot = document.getElementById('brandLogoDot');
+      if (brandText && brandDot) {
+        brandText.textContent = title;
+        brandDot.classList.toggle('hidden', !title);
+      }
 
       const pubTitle = document.getElementById('publicSiteTitle');
       if (pubTitle) pubTitle.textContent = title;
@@ -758,6 +769,14 @@
       siteSettings.badgeText = document.getElementById('setBadgeText').value;
       siteSettings.avatarUrl = document.getElementById('setAvatarUrl').value;
       siteSettings.bioText = document.getElementById('setBioText').value;
+
+      const brandText = document.getElementById('brandLogoText');
+      const brandDot = document.getElementById('brandLogoDot');
+      if (brandText && brandDot) {
+        brandText.textContent = siteSettings.siteTitle || '';
+        brandDot.classList.toggle('hidden', !siteSettings.siteTitle);
+      }
+
       syncLivePreview();
     }
 
@@ -794,19 +813,53 @@
       const linksBox = document.getElementById('previewLinksContainer');
       if (!linksBox) return;
 
-      const hiddenCatSet = new Set(allCategories.filter(c => c.hidden).map(c => c.name));
-      const visibleItems = allBookmarks.filter(b => !hiddenCatSet.has(b.category));
+      const visibleCats = allCategories.filter(c => !c.hidden);
+      const showCategoryHeaders = visibleCats.length > 1 || visibleCats.some(c => c.isProtected);
+      const sectionBlocks = [];
 
-      if (visibleItems.length === 0) {
+      visibleCats.forEach(catObj => {
+        const itemsInCat = allBookmarks.filter(b => (b.category || '常用資源') === catObj.name);
+        if (!catObj.isProtected && itemsInCat.length === 0) return;
+
+        const headerHtml = showCategoryHeaders ? `
+          <div class="flex items-center justify-center mb-2">
+            <span class="text-[11px] font-extrabold tracking-wider px-3 py-0.5 rounded-full bg-black/5 inline-flex items-center gap-1">
+              ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-[9px]"></i>' : ''}
+              <span>${escapeHtml(catObj.name)}</span>
+            </span>
+          </div>
+        ` : '';
+
+        let bodyHtml = '';
+        if (catObj.isProtected) {
+          bodyHtml = `
+            <div class="neo-pill-btn w-full py-3 px-4 flex items-center justify-center gap-1.5 text-xs font-extrabold">
+              <i class="fa-solid fa-lock text-[#f96953]"></i>
+              <span>點擊輸入密碼解鎖此分類</span>
+            </div>
+          `;
+        } else {
+          bodyHtml = itemsInCat.map(item => `
+            <div class="neo-pill-btn w-full py-3 px-4 text-center text-sm font-extrabold truncate">
+              ${item.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs mr-1.5"></i>' : ''}${escapeHtml(item.title)}
+            </div>
+          `).join('');
+        }
+
+        sectionBlocks.push(`
+          <div class="space-y-2.5">
+            ${headerHtml}
+            <div class="space-y-2.5">${bodyHtml}</div>
+          </div>
+        `);
+      });
+
+      if (sectionBlocks.length === 0) {
         linksBox.innerHTML = `<div class="text-center text-xs font-bold opacity-50 py-6">尚無公開連結</div>`;
         return;
       }
 
-      linksBox.innerHTML = visibleItems.map(item => `
-        <div class="neo-pill-btn w-full py-3 px-4 text-center text-sm font-extrabold truncate">
-          ${item.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs mr-1.5"></i>' : ''}${escapeHtml(item.title)}
-        </div>
-      `).join('');
+      linksBox.innerHTML = sectionBlocks.join('');
     }
 
     async function handleSaveProfileSettings(e) {
@@ -926,7 +979,6 @@
       if (!authUser.expiresAt || Date.now() >= authUser.expiresAt) {
         const mins = siteSettings.autoLogoutMinutes || '10';
         authUser = null;
-        isPreviewPublic = false;
         localStorage.removeItem('shjhs_bm_auth');
         unlockedCategories.clear();
         closeBookmarkModal();
@@ -938,28 +990,17 @@
       }
     }
 
-    function togglePreviewMode() {
-      switchPreviewMode(!isPreviewPublic);
-    }
-
-    function switchPreviewMode(toPublic) {
-      if (!authUser) return;
-      isPreviewPublic = toPublic;
-      updateAuthUI();
-    }
-
     function updateAuthUI() {
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
       document.getElementById('loginBtn').classList.toggle('hidden', isLoggedIn);
       document.getElementById('logoutBtn').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('userBadge').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('userBadge').classList.toggle('inline-flex', isLoggedIn);
-      document.getElementById('togglePreviewBtn').classList.toggle('hidden', !isLoggedIn);
-      document.getElementById('togglePreviewBtn').classList.toggle('inline-flex', isLoggedIn);
+      document.getElementById('openPublicTabBtn').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('openPublicTabBtn').classList.toggle('inline-flex', isLoggedIn);
 
       if (isLoggedIn) {
         document.getElementById('userDisplayName').textContent = '@' + (authUser.username || authUser.name);
-        document.getElementById('togglePreviewLabel').textContent = isPreviewPublic ? '返回管理後台' : '查看公開頁面';
       }
 
       if (!isDataLoaded) {
@@ -968,12 +1009,10 @@
         return;
       }
 
-      const showAdmin = isLoggedIn && !isPreviewPublic;
-      document.getElementById('adminDashboardContainer').classList.toggle('hidden', !showAdmin);
-      document.getElementById('publicViewContainer').classList.toggle('hidden', showAdmin);
-      document.getElementById('publicBackToAdminBar').classList.toggle('hidden', !(isLoggedIn && isPreviewPublic));
+      document.getElementById('adminDashboardContainer').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('publicViewContainer').classList.toggle('hidden', isLoggedIn);
 
-      if (showAdmin) {
+      if (isLoggedIn) {
         renderAdminWorkspace();
         syncLivePreview();
       } else {
@@ -1033,10 +1072,12 @@
             name: result.user.name,
             expiresAt: Date.now() + getAutoLogoutMs()
           };
-          isPreviewPublic = false;
           localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
           document.getElementById('loginPassword').value = '';
           if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+          if (FORCE_PUBLIC_VIEW) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
           closeLoginModal();
           updateAuthUI();
           await fetchBookmarks();
@@ -1056,7 +1097,6 @@
     async function logout() {
       if (confirm('確定要登出管理模式嗎？')) {
         authUser = null;
-        isPreviewPublic = false;
         localStorage.removeItem('shjhs_bm_auth');
         unlockedCategories.clear();
         currentCategory = '全部';
@@ -1258,12 +1298,14 @@
                       class="cursor-grab active:cursor-grabbing text-zinc-400 hover:text-[#18181b] px-1">
                       <i class="fa-solid fa-grip-vertical"></i>
                     </span>
-                    <input type="text" value="${escapeHtml(item.title)}" readonly onclick="openBookmarkModal('edit', allBookmarks[${idx}])"
-                      class="neo-input w-full px-3.5 py-1.5 text-sm font-extrabold cursor-pointer">
+                    <div class="neo-input w-full px-3.5 py-1.5 text-sm font-extrabold truncate select-all">
+                      ${escapeHtml(item.title)}
+                    </div>
                   </div>
                   <div class="flex items-center gap-1.5 pl-5">
-                    <input type="text" value="${item.isProtected ? '🔒 已設定存取密碼（點擊編輯）' : escapeHtml(item.url)}" readonly onclick="openBookmarkModal('edit', allBookmarks[${idx}])"
-                      class="neo-input w-full px-3.5 py-1.5 text-xs font-medium text-zinc-600 cursor-pointer">
+                    <div class="neo-input w-full px-3.5 py-1.5 text-xs font-medium text-zinc-600 truncate select-all">
+                      ${item.isProtected ? '🔒 已設定存取密碼' : escapeHtml(item.url)}
+                    </div>
                   </div>
                 </div>
 
