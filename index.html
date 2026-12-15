@@ -6,40 +6,136 @@
   <title></title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
   <script src="https://www.google.com/recaptcha/api.js" async defer></script>
   <style>
+    :root {
+      --bg-page: #faf6ee;
+      --bg-card: #ffffff;
+      --ink-main: #18181b;
+      --ink-sub: #6b7280;
+      --accent-coral: #f96953;
+      --accent-lavender: #d0c3f1;
+    }
+    body.theme-dark {
+      --bg-page: #18181b;
+      --bg-card: #27272a;
+      --ink-main: #fafafa;
+      --ink-sub: #a1a1aa;
+    }
     body {
-      font-family: 'Noto Sans TC', sans-serif;
-      background-color: #d6effa;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--ink-main);
       overflow-x: hidden;
-      transition: background-color 0.3s ease;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .link-card {
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+
+    .neo-box {
+      background-color: var(--bg-card);
+      border: 2.5px solid #18181b;
+      border-radius: 1.5rem;
+      box-shadow: 5px 5px 0px #18181b;
     }
-    .link-card:hover {
-      transform: translateY(-2px) scale(1.01);
-      box-shadow: 0 8px 20px -4px rgba(13, 43, 82, 0.12);
+    body.theme-dark .neo-box {
+      border-color: #f4f4f5;
+      box-shadow: 5px 5px 0px #09090b;
     }
+
+    .neo-btn {
+      border: 2px solid #18181b;
+      box-shadow: 3px 3px 0px #18181b;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .neo-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #18181b;
+    }
+    .neo-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #18181b;
+    }
+    body.theme-dark .neo-btn {
+      border-color: #f4f4f5;
+      box-shadow: 3px 3px 0px #09090b;
+    }
+
+    .neo-pill-btn {
+      background-color: #ffffff;
+      color: #18181b;
+      border: 2px solid #18181b;
+      border-radius: 9999px;
+      box-shadow: 3px 3px 0px #18181b;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .neo-pill-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #18181b;
+    }
+    .neo-pill-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #18181b;
+    }
+    body.theme-dark .neo-pill-btn {
+      background-color: #27272a;
+      color: #fafafa;
+      border-color: #f4f4f5;
+      box-shadow: 3px 3px 0px #09090b;
+    }
+
+    .neo-input {
+      background-color: #ffffff;
+      color: #18181b;
+      border: 1.5px solid #18181b;
+      border-radius: 9999px;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+    .neo-input:focus {
+      box-shadow: 0 0 0 3px rgba(249, 105, 83, 0.25);
+    }
+    .neo-textarea {
+      background-color: #ffffff;
+      color: #18181b;
+      border: 1.5px solid #18181b;
+      border-radius: 1rem;
+      outline: none;
+      transition: box-shadow 0.15s ease;
+    }
+    .neo-textarea:focus {
+      box-shadow: 0 0 0 3px rgba(249, 105, 83, 0.25);
+    }
+
+    .phone-frame {
+      background-color: var(--bg-page);
+      color: var(--ink-main);
+      border: 6px solid #18181b;
+      border-radius: 2.75rem;
+      box-shadow: 8px 8px 0px #18181b;
+    }
+    body.theme-dark .phone-frame {
+      border-color: #f4f4f5;
+      box-shadow: 8px 8px 0px #09090b;
+    }
+
     .dragging-card {
       opacity: 0.45;
       transform: scale(0.98);
     }
     .drag-over-top {
-      border-top: 3px solid #0284c7;
+      border-top: 3px solid #f96953 !important;
     }
     .drag-over-bottom {
-      border-bottom: 3px solid #0284c7;
+      border-bottom: 3px solid #f96953 !important;
     }
     .drag-over-category {
-      outline: 2px dashed #0284c7;
+      outline: 2px dashed #f96953;
       outline-offset: 4px;
       border-radius: 1rem;
-      background-color: rgba(255, 255, 255, 0.45);
     }
+
     @keyframes countdownCircle {
       from { stroke-dashoffset: 0; }
       to { stroke-dashoffset: 251.33; }
@@ -59,133 +155,219 @@
     }
   </style>
 </head>
-<body class="min-h-screen text-[#0d2b52] relative selection:bg-sky-200">
+<body class="min-h-screen selection:bg-[#f96953]/20">
 
-  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0 max-w-3xl mx-auto">
-    <svg class="absolute -top-6 -left-8 w-44 h-44 opacity-90" viewBox="0 0 200 200" fill="none">
-      <path d="M20 140 A 90 90 0 0 1 160 40" stroke="#ef4444" stroke-width="12" stroke-linecap="round"/>
-      <path d="M32 148 A 76 76 0 0 1 152 54" stroke="#f59e0b" stroke-width="12" stroke-linecap="round"/>
-      <path d="M44 156 A 62 62 0 0 1 144 68" stroke="#10b981" stroke-width="12" stroke-linecap="round"/>
-      <path d="M56 164 A 48 48 0 0 1 136 82" stroke="#3b82f6" stroke-width="12" stroke-linecap="round"/>
-      <path d="M68 172 A 34 34 0 0 1 128 96" stroke="#a855f7" stroke-width="12" stroke-linecap="round"/>
-    </svg>
+  <nav class="sticky top-0 z-30 px-4 sm:px-8 py-4 flex items-center justify-between max-w-6xl mx-auto">
+    <a href="javascript:void(0)" onclick="switchPreviewMode(false)" class="text-2xl font-black tracking-tight flex items-center select-none">
+      <span id="brandLogoText">LINKGO</span><span class="text-[#f96953]">.</span>
+    </a>
 
-    <svg class="absolute top-4 -right-2 w-28 h-28 rotate-12 opacity-90" viewBox="0 0 120 120" fill="none">
-      <path d="M60 100 C60 100 15 70 15 40 C15 24 28 14 42 14 C51 14 57 19 60 25 C63 19 69 14 78 14 C92 14 105 24 105 40 C105 70 60 100 60 100 Z" fill="#fb7185"/>
-      <ellipse cx="60" cy="48" rx="22" ry="13" fill="white" stroke="#0d2b52" stroke-width="2.5"/>
-      <circle cx="60" cy="48" r="8" fill="#16a34a"/>
-      <circle cx="60" cy="48" r="3.5" fill="#0d2b52"/>
-      <circle cx="63" cy="45" r="2" fill="white"/>
-    </svg>
+    <div class="flex items-center gap-2.5">
+      <button type="button" onclick="togglePreviewMode()" id="togglePreviewBtn"
+        class="hidden neo-btn bg-white text-[#18181b] px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold items-center gap-1.5 cursor-pointer">
+        <span id="togglePreviewLabel">查看公開頁面</span>
+        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+      </button>
 
-    <div class="absolute top-6 left-1/3 w-3 h-7 bg-amber-300 rotate-45 rounded-sm"></div>
-    <div class="absolute top-16 left-1/4 w-6 h-2.5 bg-sky-400 -rotate-12 rounded-sm"></div>
-    <div class="absolute top-10 right-1/3 w-3 h-6 bg-emerald-400 rotate-12 rounded-sm"></div>
-    <div class="absolute top-28 right-1/4 w-6 h-2.5 bg-purple-400 -rotate-6 rounded-sm"></div>
-    <div class="absolute top-36 left-6 w-3 h-6 bg-pink-300 -rotate-45 rounded-sm"></div>
-    <i class="fa-solid fa-star text-amber-400 text-xl absolute top-28 left-3 -rotate-12"></i>
-    <i class="fa-solid fa-star text-purple-500 text-lg absolute top-4 right-1/3 rotate-12"></i>
-    <i class="fa-solid fa-star text-blue-600 text-xl absolute top-36 right-2 rotate-12"></i>
+      <button type="button" onclick="openShareModal()"
+        class="neo-btn bg-white text-[#18181b] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-qrcode text-[#f96953]"></i>
+        <span class="hidden sm:inline">分享</span>
+      </button>
+
+      <button type="button" onclick="fetchBookmarks()" title="重新同步"
+        class="neo-btn bg-white text-[#18181b] w-9 h-9 rounded-full text-sm inline-flex items-center justify-center cursor-pointer">
+        <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
+      </button>
+
+      <button type="button" onclick="openLoginModal()" id="loginBtn"
+        class="neo-btn bg-[#f96953] text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-right-to-bracket"></i>
+        <span>登入</span>
+      </button>
+
+      <span id="userBadge" class="hidden neo-btn bg-[#d0c3f1] text-[#18181b] px-3.5 py-1.5 rounded-full text-xs font-extrabold items-center gap-1.5">
+        <span id="userDisplayName"></span>
+      </span>
+
+      <button type="button" onclick="logout()" id="logoutBtn"
+        class="hidden text-xs sm:text-sm font-bold px-2.5 py-1.5 hover:text-[#f96953] transition cursor-pointer">
+        登出
+      </button>
+    </div>
+  </nav>
+
+  <div id="loadingState" class="flex flex-col items-center justify-center py-24 opacity-70">
+    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-[#f96953]"></i>
   </div>
 
-  <div class="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 pointer-events-none z-20 w-24 sm:w-32 drop-shadow-md">
-    <svg viewBox="0 0 160 140" fill="none">
-      <g transform="rotate(10 80 70)">
-        <rect x="32" y="14" width="96" height="68" rx="10" fill="#f472b6" stroke="#1e293b" stroke-width="4"/>
-        <rect x="42" y="23" width="62" height="50" rx="5" fill="#fde047" stroke="#1e293b" stroke-width="3"/>
-        <rect x="109" y="23" width="10" height="50" rx="3" fill="#4ade80" stroke="#1e293b" stroke-width="2.5"/>
-        <circle cx="58" cy="43" r="3" fill="#1e293b"/>
-        <circle cx="88" cy="43" r="3" fill="#1e293b"/>
-        <path d="M67 49 Q73 44 79 49" stroke="#1e293b" stroke-width="3" stroke-linecap="round" fill="none"/>
-        <ellipse cx="53" cy="49" rx="4" ry="2.5" fill="#fb7185"/>
-        <ellipse cx="93" cy="49" rx="4" ry="2.5" fill="#fb7185"/>
-        <path d="M24 82 L136 82 L148 112 C150 117 146 122 140 122 L20 122 C14 122 10 117 12 112 Z" fill="#f472b6" stroke="#1e293b" stroke-width="4"/>
-        <rect x="34" y="88" width="92" height="16" rx="3" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
-        <rect x="66" y="108" width="28" height="9" rx="2" fill="#fbcfe8" stroke="#1e293b" stroke-width="2.5"/>
-      </g>
-    </svg>
-  </div>
+  <main id="publicViewContainer" class="hidden max-w-md mx-auto px-4 pt-4 pb-24">
+    <div id="publicBackToAdminBar" class="hidden mb-4 text-center">
+      <button type="button" onclick="switchPreviewMode(false)"
+        class="neo-btn bg-[#f96953] text-white px-4 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>返回後台管理</span>
+      </button>
+    </div>
 
-  <div class="relative z-10 max-w-xl mx-auto px-4 pt-6 pb-28">
-    <div class="flex items-center justify-between mb-2">
-      <div id="leftActionArea" class="flex items-center gap-2">
-        <button type="button" onclick="openLoginModal()" id="loginBtn"
-          class="h-11 px-4 rounded-full bg-white/90 hover:bg-white text-[#0d2b52] font-bold text-sm shadow-sm backdrop-blur-sm flex items-center gap-2 transition active:scale-95 cursor-pointer">
-          <i class="fa-solid fa-right-to-bracket text-sky-600"></i>
-          <span>登入</span>
-        </button>
-
-        <button type="button" onclick="openBookmarkModal('add')" id="addBtn"
-          class="hidden h-11 px-4 rounded-full bg-[#0d2b52] hover:bg-sky-800 text-white font-bold text-sm shadow-md flex items-center gap-2 transition active:scale-95 cursor-pointer">
-          <i class="fa-solid fa-plus"></i>
-          <span>新增書籤</span>
-        </button>
+    <div class="text-center mb-6">
+      <div id="publicAvatarWrap" class="w-24 h-24 mx-auto rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] shadow-[4px_4px_0px_#18181b] flex items-center justify-center overflow-hidden mb-3">
+        <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]"></span>
+        <img id="publicAvatarImg" src="" alt="" class="hidden w-full h-full object-cover">
       </div>
 
-      <div class="flex items-center gap-2">
-        <span id="userBadge" class="hidden text-xs font-bold bg-white/85 text-[#0d2b52] px-3 py-1.5 rounded-full shadow-sm">
-          <i class="fa-solid fa-user-check text-emerald-600 mr-1"></i><span id="userDisplayName"></span>
-        </span>
+      <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]"></h1>
+      <p id="publicHandleText" class="text-xs font-bold opacity-60 mt-0.5 empty:hidden"></p>
+      <p id="publicBioText" class="text-sm font-medium opacity-85 whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
 
-        <button type="button" onclick="openSettingsModal()" id="settingsBtn" title="系統設定"
-          class="hidden w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
-          <i class="fa-solid fa-gear"></i>
-        </button>
-
-        <button type="button" onclick="fetchBookmarks()" title="重新同步雲端試算表"
-          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
-          <i class="fa-solid fa-rotate-right" id="refreshIcon"></i>
-        </button>
-
-        <button type="button" onclick="openShareModal()" title="顯示網址與 QR Code 分享"
-          class="w-11 h-11 rounded-full bg-white/85 hover:bg-white text-[#0d2b52] shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
-          <i class="fa-solid fa-arrow-up-from-bracket"></i>
-        </button>
-
-        <button type="button" onclick="logout()" id="logoutBtn" title="登出管理模式"
-          class="hidden w-11 h-11 rounded-full bg-white/85 hover:bg-red-50 text-slate-500 hover:text-red-600 shadow-sm backdrop-blur-sm flex items-center justify-center text-base transition active:scale-90 cursor-pointer">
-          <i class="fa-solid fa-right-from-bracket"></i>
-        </button>
+      <div class="mt-5 space-y-2.5">
+        <div class="relative w-full">
+          <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
+          <input type="text" id="searchInput" oninput="renderPublicBookmarks()" placeholder="快速搜尋..."
+            class="neo-input w-full pl-9 pr-4 py-2 text-sm font-medium">
+        </div>
+        <div id="categoryBar" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar py-1"></div>
       </div>
     </div>
 
-    <header class="text-center mt-2 mb-6">
-      <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-b from-amber-300 via-orange-500 to-red-600 p-1.5 shadow-lg mb-4 flex items-center justify-center relative">
-        <div class="w-full h-full rounded-full bg-amber-50 flex flex-col items-center justify-center border-2 border-amber-300 overflow-hidden">
-          <i class="fa-solid fa-robot text-3xl text-orange-600 mb-0.5"></i>
-          <span id="siteBadgeText" class="text-[11px] font-black tracking-tighter text-emerald-700 bg-emerald-100 px-1.5 rounded-full empty:hidden"></span>
+    <div id="emptyState" class="hidden neo-box p-6 text-center">
+      <p id="emptyStateTitle" class="text-sm font-bold opacity-75"></p>
+    </div>
+
+    <div id="bookmarkList" class="space-y-6"></div>
+
+    <div class="text-center mt-12 text-[11px] font-bold opacity-40">
+      v4.0
+    </div>
+  </main>
+
+  <main id="adminDashboardContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-8 pt-2 pb-24">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <div class="lg:col-span-7 space-y-7">
+
+        <section class="neo-box p-6 sm:p-7">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-xl font-black tracking-tight">連結管理</h2>
+            <button type="button" onclick="openCategoryModal()"
+              class="neo-btn bg-white text-[#18181b] px-3.5 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-folder-plus text-[#f96953]"></i>
+              <span>新增分類</span>
+            </button>
+          </div>
+
+          <form onsubmit="handleQuickAddSubmit(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-6">
+            <input type="text" id="quickAddTitle" required placeholder="連結標題"
+              class="neo-input sm:col-span-4 px-4 py-2.5 text-sm font-bold">
+            <input type="url" id="quickAddUrl" required placeholder="https://example.com"
+              class="neo-input sm:col-span-5 px-4 py-2.5 text-sm font-medium">
+            <button type="submit" id="quickAddBtn"
+              class="neo-btn sm:col-span-3 bg-[#f96953] text-white rounded-full py-2.5 px-4 text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-plus"></i>
+              <span>新增連結</span>
+            </button>
+          </form>
+
+          <div id="adminCategoryGroups" class="space-y-6"></div>
+        </section>
+
+        <section class="neo-box p-6 sm:p-7">
+          <h2 class="text-xl font-black tracking-tight mb-5">個人資料與頁面設定</h2>
+
+          <form onsubmit="handleSaveProfileSettings(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-extrabold mb-1.5">顯示名稱 (siteTitle)</label>
+              <input type="text" id="setSiteTitle" oninput="syncLivePreviewFromForm()"
+                class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold mb-1.5">帳號標籤 (badgeText)</label>
+                <input type="text" id="setBadgeText" oninput="syncLivePreviewFromForm()" placeholder="@admin"
+                  class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold mb-1.5">頭像網址 (avatarUrl)</label>
+                <input type="text" id="setAvatarUrl" oninput="syncLivePreviewFromForm()" placeholder="https://..."
+                  class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold mb-1.5">簡介 (bioText)</label>
+              <textarea id="setBioText" rows="2" oninput="syncLivePreviewFromForm()"
+                class="neo-textarea w-full px-4 py-2.5 text-sm font-medium resize-y"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold mb-1.5">頁面主題</label>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="themeBtnLight" onclick="selectPageTheme('light')"
+                    class="neo-btn px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer">
+                    淺色
+                  </button>
+                  <button type="button" id="themeBtnDark" onclick="selectPageTheme('dark')"
+                    class="neo-btn px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer">
+                    深色
+                  </button>
+                </div>
+                <input type="hidden" id="setBgTheme" value="light">
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold mb-1.5">錯誤倒數(秒)</label>
+                <input type="number" id="setErrorSeconds" min="1" max="30"
+                  class="neo-input w-full px-4 py-1.5 text-sm font-bold">
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold mb-1.5">自動登出(分)</label>
+                <input type="number" id="setAutoLogout" min="1" max="120"
+                  class="neo-input w-full px-4 py-1.5 text-sm font-bold">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold mb-1.5">密碼錯誤提示文字 (passwordErrorText)</label>
+              <input type="text" id="setPasswordErrorText"
+                class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+            </div>
+
+            <div class="pt-2">
+              <button type="submit" id="saveProfileBtn"
+                class="neo-btn bg-[#f96953] text-white px-6 py-2.5 rounded-full text-sm font-extrabold cursor-pointer">
+                儲存個人資料
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </div>
+
+      <div class="lg:col-span-5 lg:sticky lg:top-24 flex flex-col items-center">
+        <div class="text-xs font-extrabold tracking-wider mb-3 opacity-80">即時預覽</div>
+
+        <div class="phone-frame w-full max-w-[340px] min-h-[580px] px-5 py-8 flex flex-col items-center">
+          <div class="w-20 h-20 rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] flex items-center justify-center overflow-hidden mb-3 shrink-0">
+            <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]"></span>
+            <img id="previewAvatarImg" src="" alt="" class="hidden w-full h-full object-cover">
+          </div>
+
+          <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug"></h3>
+          <p id="previewHandleText" class="text-xs font-bold opacity-60 mt-0.5 empty:hidden"></p>
+          <p id="previewBioText" class="text-xs font-medium text-center opacity-80 whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
+
+          <div id="previewLinksContainer" class="w-full mt-6 space-y-3.5"></div>
         </div>
       </div>
 
-      <h1 id="siteMainTitle" class="text-2xl sm:text-[26px] font-black text-[#0d2b52] tracking-wide drop-shadow-sm min-h-[2.25rem]"></h1>
-
-      <div class="mt-4 flex flex-col items-center gap-2.5">
-        <div class="relative w-full max-w-xs">
-          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-          <input type="text" id="searchInput" oninput="renderBookmarks()" placeholder="快速搜尋..." 
-            class="w-full pl-9 pr-4 py-1.5 bg-white/80 focus:bg-white rounded-full text-sm text-[#0d2b52] placeholder-slate-400 shadow-sm outline-none focus:ring-2 focus:ring-sky-400 transition">
-        </div>
-        <div id="categoryBar" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar w-full py-1 px-1"></div>
-      </div>
-    </header>
-
-    <div id="loadingState" class="flex flex-col items-center justify-center py-12 text-[#0d2b52]/70">
-      <i class="fa-solid fa-circle-notch fa-spin text-3xl mb-2"></i>
     </div>
+  </main>
 
-    <div id="emptyState" class="hidden flex-col items-center justify-center py-12 text-[#0d2b52]/70 text-center bg-white/60 rounded-2xl p-6">
-      <p id="emptyStateTitle" class="text-base font-bold"></p>
-    </div>
-
-    <main id="bookmarkList" class="space-y-7"></main>
-
-    <div class="text-center mt-10 text-[11px] font-bold text-[#0d2b52]/40">
-      v3.8
-    </div>
-  </div>
-
-  <div id="passwordErrorToast" onclick="hidePasswordError()" class="fixed inset-0 z-[10000] hidden items-center justify-center p-4 bg-slate-900/35 backdrop-blur-[2px] cursor-pointer">
-    <div id="passwordErrorCard" class="bg-white rounded-3xl px-8 py-7 shadow-2xl border border-red-100 flex flex-col items-center text-center max-w-xs w-full">
+  <div id="passwordErrorToast" onclick="hidePasswordError()" class="fixed inset-0 z-[10000] hidden items-center justify-center p-4 bg-black/40 backdrop-blur-[2px] cursor-pointer">
+    <div id="passwordErrorCard" class="neo-box px-8 py-7 flex flex-col items-center text-center max-w-xs w-full">
       <div class="relative w-24 h-24 flex items-center justify-center mb-4">
         <svg class="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
           <circle cx="48" cy="48" r="40" fill="#fef2f2" stroke="#fee2e2" stroke-width="6"></circle>
@@ -198,147 +380,52 @@
     </div>
   </div>
 
-  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-gear text-sky-600 mr-2"></i>系統設定 (Settings)</h2>
-        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
-          <i class="fa-solid fa-xmark text-xl"></i>
-        </button>
-      </div>
-
-      <form onsubmit="handleSaveSettingsSubmit(event)" class="space-y-4 mt-4">
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">書籤上方主體名稱</label>
-          <input type="text" id="setSiteTitle" required
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">頭像徽章文字</label>
-            <input type="text" id="setBadgeText"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
-          </div>
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">背景主題色系</label>
-            <select id="setBgTheme"
-              class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base bg-white">
-              <option value="sky">天空藍 (sky)</option>
-              <option value="mint">薄荷綠 (mint)</option>
-              <option value="peach">蜜桃橘 (peach)</option>
-              <option value="lavender">薰衣草紫 (lavender)</option>
-              <option value="slate">簡約灰 (slate)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">書籤字體大小</label>
-            <select id="setFontSize"
-              class="w-full px-2.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-sm bg-white">
-              <option value="sm">精巧 (sm)</option>
-              <option value="base">標準 (base)</option>
-              <option value="lg">放大 (lg)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">自動登出(分)</label>
-            <input type="number" id="setAutoLogout" min="1" max="120" required
-              class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-sm">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">錯誤倒數(秒)</label>
-            <input type="number" id="setErrorSeconds" min="1" max="30" required
-              class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-sm">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">密碼錯誤提示文字</label>
-          <input type="text" id="setPasswordErrorText" required
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-red-400 outline-none text-base">
-        </div>
-
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">無書籤資料時提示文字</label>
-          <input type="text" id="setEmptyText" required
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
-          <button type="submit" id="saveSettingsBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition cursor-pointer">
-            儲存設定
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="globalCardMenu" class="hidden fixed bg-white rounded-2xl shadow-2xl border border-slate-200 py-1.5 w-40 z-[9999] text-sm font-bold text-slate-700">
-    <button type="button" id="menuBtnCopy" onclick="handleGlobalCopy()" class="w-full text-left px-4 py-2.5 hover:bg-slate-100 flex items-center gap-2.5 cursor-pointer">
-      <i class="fa-regular fa-copy text-slate-400 w-4"></i> 複製網址
-    </button>
-    <button type="button" id="menuBtnDuplicate" onclick="handleGlobalDuplicate()" class="w-full text-left px-4 py-2.5 hover:bg-emerald-50 text-emerald-700 flex items-center gap-2.5 cursor-pointer">
-      <i class="fa-regular fa-clone w-4"></i> 複製書籤
-    </button>
-    <button type="button" id="menuBtnEdit" onclick="handleGlobalEdit()" class="w-full text-left px-4 py-2.5 hover:bg-sky-50 text-sky-700 flex items-center gap-2.5 cursor-pointer">
-      <i class="fa-solid fa-pen-to-square w-4"></i> 編輯項目
-    </button>
-    <button type="button" id="menuBtnDelete" onclick="handleGlobalDelete()" class="w-full text-left px-4 py-2.5 hover:bg-red-50 text-red-600 flex items-center gap-2.5 cursor-pointer">
-      <i class="fa-solid fa-trash-can w-4"></i> 刪除項目
-    </button>
-  </div>
-
-  <div id="shareModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-qrcode text-sky-600 mr-2"></i>分享資源頁面</h2>
-        <button type="button" onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+  <div id="shareModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6 text-center">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 class="text-lg font-black"><i class="fa-solid fa-qrcode text-[#f96953] mr-2"></i>分享頁面</h2>
+        <button type="button" onclick="closeShareModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
 
       <div class="mt-4 flex flex-col items-center">
-        <div class="p-3 bg-white border-2 border-sky-100 rounded-2xl shadow-sm mb-4">
-          <img id="shareQrImage" src="" alt="QR Code" class="w-48 h-48 object-contain">
+        <div class="p-3 bg-white border-2 border-[#18181b] rounded-2xl mb-4">
+          <img id="shareQrImage" src="" alt="QR Code" class="w-44 h-44 object-contain">
         </div>
-        <p class="text-xs font-bold text-slate-500 mb-2">掃描 QR Code 或複製下方公開網址分享</p>
-        <div class="w-full flex items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200">
-          <input type="text" id="shareUrlInput" readonly class="flex-1 bg-transparent text-xs font-bold text-[#0d2b52] outline-none px-1">
-          <button type="button" onclick="copyShareUrlFromModal()" class="px-3 py-1.5 bg-[#0d2b52] hover:bg-sky-800 text-white text-xs font-bold rounded-lg transition shrink-0 cursor-pointer">
-            複製網址
+        <div class="w-full flex items-center gap-2">
+          <input type="text" id="shareUrlInput" readonly class="neo-input flex-1 px-3.5 py-2 text-xs font-bold">
+          <button type="button" onclick="copyShareUrlFromModal()" class="neo-btn bg-[#f96953] text-white px-4 py-2 rounded-full text-xs font-extrabold shrink-0 cursor-pointer">
+            複製
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="categoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-folder-plus text-sky-600 mr-2"></i>新增分類標籤</h2>
-        <button type="button" onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+  <div id="categoryModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 class="text-lg font-black">新增分類</h2>
+        <button type="button" onclick="closeCategoryModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
 
       <form onsubmit="handleAddCategorySubmit(event)" class="space-y-4 mt-4">
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">新分類名稱</label>
-          <input type="text" id="newCategoryInput" required placeholder="例如：八年級資訊課"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+          <label class="block text-xs font-extrabold mb-1.5">分類名稱</label>
+          <input type="text" id="newCategoryInput" required placeholder="例如：教學資源"
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">分類瀏覽密碼（選填，留空則公開）</label>
+          <label class="block text-xs font-extrabold mb-1.5">分類瀏覽密碼（選填，留空則公開）</label>
           <input type="text" id="newCategoryPasswordInput" placeholder="1234"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+            class="neo-input w-full px-4 py-2.5 text-sm font-medium">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
-          <button type="submit" id="addCatSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition cursor-pointer">
+          <button type="button" onclick="closeCategoryModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
+          <button type="submit" id="addCatSubmitBtn" class="neo-btn bg-[#f96953] text-white px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">
             建立分類
           </button>
         </div>
@@ -346,11 +433,11 @@
     </div>
   </div>
 
-  <div id="categoryPasswordModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-key text-amber-500 mr-2"></i>分類密碼設定</h2>
-        <button type="button" onclick="closeCategoryPasswordModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+  <div id="categoryPasswordModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 class="text-lg font-black">分類密碼設定</h2>
+        <button type="button" onclick="closeCategoryPasswordModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -358,14 +445,14 @@
       <form onsubmit="handleCategoryPasswordSubmit(event)" class="space-y-4 mt-4">
         <input type="hidden" id="editCatIndex" value="">
         <div>
-          <p id="editCatNameTitle" class="text-sm font-bold text-[#0d2b52] bg-sky-50 px-3 py-2 rounded-xl mb-3 text-center"></p>
-          <label class="block text-sm font-bold text-slate-700 mb-1">設定分類密碼（留空代表取消密碼保護）</label>
+          <p id="editCatNameTitle" class="text-sm font-black bg-[#d0c3f1]/40 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label class="block text-xs font-extrabold mb-1.5">設定密碼（留空代表取消密碼保護）</label>
           <input type="text" id="editCatPasswordInput" placeholder="1234"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeCategoryPasswordModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
-          <button type="submit" id="saveCatPassBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition cursor-pointer">
+          <button type="button" onclick="closeCategoryPasswordModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
+          <button type="submit" id="saveCatPassBtn" class="neo-btn bg-[#f96953] text-white px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">
             儲存設定
           </button>
         </div>
@@ -373,11 +460,11 @@
     </div>
   </div>
 
-  <div id="unlockCategoryModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-folder-closed text-amber-500 mr-2"></i>受保護的分類</h2>
-        <button type="button" onclick="closeUnlockCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+  <div id="unlockCategoryModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 class="text-lg font-black"><i class="fa-solid fa-lock text-[#f96953] mr-2"></i>受保護的分類</h2>
+        <button type="button" onclick="closeUnlockCategoryModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -385,28 +472,27 @@
       <form onsubmit="handleUnlockCategorySubmit(event)" class="space-y-4 mt-4">
         <input type="hidden" id="unlockCategoryName" value="">
         <div>
-          <p id="unlockCategoryTitle" class="text-sm font-bold text-[#0d2b52] bg-sky-50 px-3 py-2 rounded-xl mb-3 text-center"></p>
-          <label class="block text-sm font-bold text-slate-700 mb-1">請輸入分類瀏覽密碼</label>
-          <input type="password" id="unlockCategoryPasswordInput" required placeholder="輸入密碼以查看此分類書籤"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+          <p id="unlockCategoryTitle" class="text-sm font-black bg-[#d0c3f1]/40 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label class="block text-xs font-extrabold mb-1.5">請輸入分類瀏覽密碼</label>
+          <input type="password" id="unlockCategoryPasswordInput" required placeholder="輸入密碼"
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeUnlockCategoryModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
-          <button type="submit" id="unlockCatSubmitBtn" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-unlock-keyhole"></i>
-            <span>解鎖分類</span>
+          <button type="button" onclick="closeUnlockCategoryModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
+          <button type="submit" id="unlockCatSubmitBtn" class="neo-btn bg-[#f96953] text-white px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">
+            解鎖分類
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <div id="unlockModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-lock text-amber-500 mr-2"></i>受保護的書籤</h2>
-        <button type="button" onclick="closeUnlockModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+  <div id="unlockModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 class="text-lg font-black"><i class="fa-solid fa-lock text-[#f96953] mr-2"></i>受保護的書籤</h2>
+        <button type="button" onclick="closeUnlockModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
@@ -414,49 +500,48 @@
       <form id="unlockForm" onsubmit="handleUnlockSubmit(event)" class="space-y-4 mt-4">
         <input type="hidden" id="unlockBookmarkId" value="">
         <div>
-          <p id="unlockTargetTitle" class="text-sm font-bold text-[#0d2b52] bg-sky-50 px-3 py-2 rounded-xl mb-3 text-center"></p>
-          <label class="block text-sm font-bold text-slate-700 mb-1">請輸入存取密碼</label>
-          <input type="password" id="unlockPasswordInput" required placeholder="輸入密碼後自動開啟連結"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
+          <p id="unlockTargetTitle" class="text-sm font-black bg-[#d0c3f1]/40 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label class="block text-xs font-extrabold mb-1.5">請輸入存取密碼</label>
+          <input type="password" id="unlockPasswordInput" required placeholder="輸入密碼"
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeUnlockModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
-          <button type="submit" id="unlockSubmitBtn" class="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-unlock-keyhole"></i>
-            <span>解鎖並前往</span>
+          <button type="button" onclick="closeUnlockModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
+          <button type="submit" id="unlockSubmitBtn" class="neo-btn bg-[#f96953] text-white px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">
+            解鎖並前往
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <div id="loginModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 class="text-lg font-black text-[#0d2b52]"><i class="fa-solid fa-user-shield text-sky-600 mr-1.5"></i>登入 Login</h2>
-        <button type="button" onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+  <div id="loginModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 class="text-lg font-black">登入 Login</h2>
+        <button type="button" onclick="closeLoginModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
 
       <form id="loginForm" onsubmit="event.preventDefault(); triggerInvisibleLogin();" class="space-y-4 mt-4">
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">帳號</label>
-          <input type="text" id="loginUsername" required placeholder="請輸入管理帳號"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+          <label class="block text-xs font-extrabold mb-1.5">帳號</label>
+          <input type="text" id="loginUsername" required placeholder="請輸入帳號"
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
 
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">密碼</label>
-          <input type="password" id="loginPassword" required placeholder="請輸入管理密碼"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+          <label class="block text-xs font-extrabold mb-1.5">密碼</label>
+          <input type="password" id="loginPassword" required placeholder="請輸入密碼"
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeLoginModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
-          <button type="submit" id="loginSubmitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
-            <span>確認登入</span>
+          <button type="button" onclick="closeLoginModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
+          <button type="submit" id="loginSubmitBtn" class="neo-btn bg-[#f96953] text-white px-6 py-2 rounded-full text-xs font-extrabold cursor-pointer">
+            確認登入
           </button>
         </div>
 
@@ -469,71 +554,73 @@
     </div>
   </div>
 
-  <div id="bookmarkModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <h2 id="modalTitle" class="text-lg font-black text-[#0d2b52]">新增書籤按鈕</h2>
-        <button type="button" onclick="closeBookmarkModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+  <div id="bookmarkModal" class="fixed inset-0 bg-black/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="modalTitle" class="text-lg font-black">編輯書籤</h2>
+        <button type="button" onclick="closeBookmarkModal()" class="opacity-60 hover:opacity-100 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
       </div>
 
       <form id="bookmarkForm" onsubmit="handleBookmarkSubmit(event)" class="space-y-4 mt-4">
-        <input type="hidden" id="formAction" value="add">
+        <input type="hidden" id="formAction" value="edit">
         <input type="hidden" id="bookmarkId" value="">
 
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">網站網址 (URL) <span class="text-red-500">*</span></label>
-          <input type="url" id="inputUrl" required placeholder="https://google.com"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+          <label class="block text-xs font-extrabold mb-1.5">顯示標題 *</label>
+          <input type="text" id="inputTitle" required
+            class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
 
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">按鈕顯示標題 <span class="text-red-500">*</span></label>
-          <input type="text" id="inputTitle" required placeholder="Google"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+          <label class="block text-xs font-extrabold mb-1.5">網站網址 (URL) *</label>
+          <input type="url" id="inputUrl" required
+            class="neo-input w-full px-4 py-2.5 text-sm font-medium">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">分類標籤</label>
+            <label class="block text-xs font-extrabold mb-1.5">所屬分類</label>
             <select id="categorySelect" onchange="handleCategorySelectChange()"
-              class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base bg-white">
+              class="neo-input w-full px-3.5 py-2.5 text-sm font-bold">
               <option value="常用資源">常用資源</option>
               <option value="__CUSTOM__">+ 自訂新分類...</option>
             </select>
             <div id="customCategoryWrap" class="hidden flex items-center gap-1.5">
-              <input type="text" id="inputCategory" placeholder="輸入新分類名稱"
-                class="w-full px-3 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
-              <button type="button" onclick="cancelCustomCategory()" title="返回下拉選單"
-                class="px-2.5 py-2.5 text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl shrink-0 cursor-pointer">
+              <input type="text" id="inputCategory" placeholder="新分類名稱"
+                class="neo-input w-full px-3.5 py-2.5 text-sm font-bold">
+              <button type="button" onclick="cancelCustomCategory()"
+                class="neo-btn bg-white text-[#18181b] px-3 py-2.5 rounded-full text-xs shrink-0 cursor-pointer">
                 <i class="fa-solid fa-list"></i>
               </button>
             </div>
           </div>
+
           <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">建立者</label>
-            <input type="text" id="inputAuthor" placeholder="自動帶入帳號名稱"
-              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+            <label class="block text-xs font-extrabold mb-1.5">存取密碼（選填）</label>
+            <input type="text" id="inputBookmarkPassword" placeholder="留空則公開"
+              class="neo-input w-full px-4 py-2.5 text-sm font-bold">
           </div>
         </div>
 
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">存取密碼（選填，留空則公開）</label>
-          <input type="text" id="inputBookmarkPassword" placeholder="1234"
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none text-base">
-        </div>
-
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">備註說明（選填）</label>
-          <input type="text" id="inputDesc" placeholder="簡短補充說明..."
-            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-sky-500 outline-none text-base">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold mb-1.5">建立者</label>
+            <input type="text" id="inputAuthor"
+              class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold mb-1.5">備註說明（選填）</label>
+            <input type="text" id="inputDesc"
+              class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+          </div>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeBookmarkModal()" class="px-4 py-2.5 text-slate-600 hover:bg-slate-100 rounded-xl font-bold transition cursor-pointer">取消</button>
-          <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-[#0d2b52] hover:bg-sky-800 text-white rounded-xl font-bold shadow transition flex items-center gap-2 cursor-pointer">
-            <span>儲存按鈕</span>
+          <button type="button" onclick="closeBookmarkModal()" class="px-4 py-2 text-xs font-bold opacity-70 hover:opacity-100 cursor-pointer">取消</button>
+          <button type="submit" id="submitBtn" class="neo-btn bg-[#f96953] text-white px-6 py-2 rounded-full text-xs font-extrabold cursor-pointer">
+            儲存變更
           </button>
         </div>
       </form>
@@ -543,21 +630,13 @@
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
 
-    const THEME_PRESETS = {
-      sky: '#d6effa',
-      mint: '#d1fae5',
-      peach: '#ffedd5',
-      lavender: '#ede9fe',
-      slate: '#e2e8f0'
-    };
-
     let siteSettings = {};
     let allBookmarks = [];
     let allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
     let currentCategory = '全部';
     let authUser = null;
+    let isPreviewPublic = false;
     let draggedBookmarkIndex = null;
-    let activeMenuIndex = null;
     let collapsedCategories = new Set();
     let unlockedCategories = new Set();
     let errorToastTimer = null;
@@ -570,19 +649,6 @@
       setInterval(checkAuthExpiration, 5000);
     });
 
-    document.addEventListener('click', (e) => {
-      const menu = document.getElementById('globalCardMenu');
-      if (menu && !menu.classList.contains('hidden')) {
-        if (!menu.contains(e.target) && !e.target.closest('.card-menu-trigger')) {
-          closeAllMenus();
-        }
-      }
-    });
-
-    window.addEventListener('scroll', () => {
-      closeAllMenus();
-    }, { passive: true });
-
     function getAutoLogoutMs() {
       const mins = parseInt(siteSettings.autoLogoutMinutes, 10);
       return (isNaN(mins) || mins < 1 ? 10 : mins) * 60 * 1000;
@@ -593,20 +659,66 @@
       return isNaN(secs) || secs < 1 ? 5 : secs;
     }
 
+    function applyThemeMode(themeValue) {
+      const val = String(themeValue || 'light').trim().toLowerCase();
+      const isDark = val === 'dark' || val === '深色';
+      document.body.classList.toggle('theme-dark', isDark);
+
+      const btnLight = document.getElementById('themeBtnLight');
+      const btnDark = document.getElementById('themeBtnDark');
+      if (btnLight && btnDark) {
+        if (isDark) {
+          btnDark.className = 'neo-btn bg-[#f96953] text-white px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer';
+          btnLight.className = 'neo-btn bg-white text-[#18181b] px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer';
+        } else {
+          btnLight.className = 'neo-btn bg-[#f96953] text-white px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer';
+          btnDark.className = 'neo-btn bg-white text-[#18181b] px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer';
+        }
+      }
+    }
+
+    function selectPageTheme(mode) {
+      document.getElementById('setBgTheme').value = mode;
+      siteSettings.bgTheme = mode;
+      applyThemeMode(mode);
+    }
+
     function applySiteSettings() {
       const title = siteSettings.siteTitle || '';
       const badge = siteSettings.badgeText || '';
-      const rawTheme = String(siteSettings.bgTheme || '').trim();
-      const bgHex = rawTheme.startsWith('#') ? rawTheme : (THEME_PRESETS[rawTheme] || '#d6effa');
+      const bio = siteSettings.bioText || '';
+      const avatarUrl = siteSettings.avatarUrl || '';
+      const initialChar = (title || badge || 'S').replace(/^@/, '').charAt(0).toUpperCase();
 
       if (title) document.title = title;
-      const titleEl = document.getElementById('siteMainTitle');
-      if (titleEl) titleEl.textContent = title;
+      applyThemeMode(siteSettings.bgTheme);
 
-      const badgeEl = document.getElementById('siteBadgeText');
-      if (badgeEl) badgeEl.textContent = badge;
+      const pubTitle = document.getElementById('publicSiteTitle');
+      if (pubTitle) pubTitle.textContent = title;
 
-      document.body.style.backgroundColor = bgHex;
+      const pubHandle = document.getElementById('publicHandleText');
+      if (pubHandle) pubHandle.textContent = badge;
+
+      const pubBio = document.getElementById('publicBioText');
+      if (pubBio) pubBio.textContent = bio;
+
+      const pubInit = document.getElementById('publicAvatarInitial');
+      const pubImg = document.getElementById('publicAvatarImg');
+      if (pubInit && pubImg) {
+        pubInit.textContent = initialChar;
+        if (avatarUrl && /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(avatarUrl)) {
+          pubImg.src = avatarUrl;
+          pubImg.classList.remove('hidden');
+          pubInit.classList.add('hidden');
+          pubImg.onerror = () => {
+            pubImg.classList.add('hidden');
+            pubInit.classList.remove('hidden');
+          };
+        } else {
+          pubImg.classList.add('hidden');
+          pubInit.classList.remove('hidden');
+        }
+      }
 
       const searchEl = document.getElementById('searchInput');
       if (searchEl && siteSettings.searchPlaceholder) {
@@ -622,45 +734,98 @@
       if (emptyEl) {
         emptyEl.textContent = siteSettings.emptyText || '目前還沒有書籤資料';
       }
+
+      populateSettingsForm();
+      syncLivePreview();
     }
 
-    function openSettingsModal() {
-      if (!authUser) return;
-      document.getElementById('setSiteTitle').value = siteSettings.siteTitle || '';
+    function populateSettingsForm() {
+      const setTitle = document.getElementById('setSiteTitle');
+      if (!setTitle) return;
+      setTitle.value = siteSettings.siteTitle || '';
       document.getElementById('setBadgeText').value = siteSettings.badgeText || '';
-      const rawTheme = String(siteSettings.bgTheme || 'sky').trim();
-      document.getElementById('setBgTheme').value = THEME_PRESETS[rawTheme] ? rawTheme : 'sky';
-      document.getElementById('setFontSize').value = ['sm', 'base', 'lg'].includes(siteSettings.fontSize) ? siteSettings.fontSize : 'base';
-      document.getElementById('setAutoLogout').value = siteSettings.autoLogoutMinutes || '10';
+      document.getElementById('setAvatarUrl').value = siteSettings.avatarUrl || '';
+      document.getElementById('setBioText').value = siteSettings.bioText || '';
+      const rawTheme = String(siteSettings.bgTheme || 'light').trim().toLowerCase();
+      document.getElementById('setBgTheme').value = (rawTheme === 'dark' || rawTheme === '深色') ? 'dark' : 'light';
       document.getElementById('setErrorSeconds').value = siteSettings.errorSeconds || '5';
+      document.getElementById('setAutoLogout').value = siteSettings.autoLogoutMinutes || '10';
       document.getElementById('setPasswordErrorText').value = siteSettings.passwordErrorText || '您所輸入的密碼錯誤，請再試一次!';
-      document.getElementById('setEmptyText').value = siteSettings.emptyText || '目前還沒有書籤資料';
-
-      document.getElementById('settingsModal').classList.remove('hidden');
-      document.getElementById('settingsModal').classList.add('flex');
     }
 
-    function closeSettingsModal() {
-      document.getElementById('settingsModal').classList.add('hidden');
-      document.getElementById('settingsModal').classList.remove('flex');
+    function syncLivePreviewFromForm() {
+      siteSettings.siteTitle = document.getElementById('setSiteTitle').value;
+      siteSettings.badgeText = document.getElementById('setBadgeText').value;
+      siteSettings.avatarUrl = document.getElementById('setAvatarUrl').value;
+      siteSettings.bioText = document.getElementById('setBioText').value;
+      syncLivePreview();
     }
 
-    async function handleSaveSettingsSubmit(e) {
+    function syncLivePreview() {
+      const title = siteSettings.siteTitle || '';
+      const badge = siteSettings.badgeText || '';
+      const bio = siteSettings.bioText || '';
+      const avatarUrl = siteSettings.avatarUrl || '';
+      const initialChar = (title || badge || 'S').replace(/^@/, '').charAt(0).toUpperCase();
+
+      const prevTitle = document.getElementById('previewSiteTitle');
+      if (prevTitle) prevTitle.textContent = title;
+
+      const prevHandle = document.getElementById('previewHandleText');
+      if (prevHandle) prevHandle.textContent = badge;
+
+      const prevBio = document.getElementById('previewBioText');
+      if (prevBio) prevBio.textContent = bio;
+
+      const prevInit = document.getElementById('previewAvatarInitial');
+      const prevImg = document.getElementById('previewAvatarImg');
+      if (prevInit && prevImg) {
+        prevInit.textContent = initialChar;
+        if (avatarUrl && /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(avatarUrl)) {
+          prevImg.src = avatarUrl;
+          prevImg.classList.remove('hidden');
+          prevInit.classList.add('hidden');
+        } else {
+          prevImg.classList.add('hidden');
+          prevInit.classList.remove('hidden');
+        }
+      }
+
+      const linksBox = document.getElementById('previewLinksContainer');
+      if (!linksBox) return;
+
+      const hiddenCatSet = new Set(allCategories.filter(c => c.hidden).map(c => c.name));
+      const visibleItems = allBookmarks.filter(b => !hiddenCatSet.has(b.category));
+
+      if (visibleItems.length === 0) {
+        linksBox.innerHTML = `<div class="text-center text-xs font-bold opacity-50 py-6">尚無公開連結</div>`;
+        return;
+      }
+
+      linksBox.innerHTML = visibleItems.map(item => `
+        <div class="neo-pill-btn w-full py-3 px-4 text-center text-sm font-extrabold truncate">
+          ${item.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-xs mr-1.5"></i>' : ''}${escapeHtml(item.title)}
+        </div>
+      `).join('');
+    }
+
+    async function handleSaveProfileSettings(e) {
       e.preventDefault();
       if (!authUser) return;
 
-      const nextSettings = {
+      const nextSettings = Object.assign({}, siteSettings, {
         siteTitle: document.getElementById('setSiteTitle').value.trim(),
         badgeText: document.getElementById('setBadgeText').value.trim(),
+        avatarUrl: document.getElementById('setAvatarUrl').value.trim(),
+        bioText: document.getElementById('setBioText').value.trim(),
         bgTheme: document.getElementById('setBgTheme').value,
-        fontSize: document.getElementById('setFontSize').value,
-        autoLogoutMinutes: String(Math.max(1, parseInt(document.getElementById('setAutoLogout').value, 10) || 10)),
         errorSeconds: String(Math.max(1, parseInt(document.getElementById('setErrorSeconds').value, 10) || 5)),
-        passwordErrorText: document.getElementById('setPasswordErrorText').value.trim(),
-        emptyText: document.getElementById('setEmptyText').value.trim()
-      };
+        autoLogoutMinutes: String(Math.max(1, parseInt(document.getElementById('setAutoLogout').value, 10) || 10)),
+        passwordErrorText: document.getElementById('setPasswordErrorText').value.trim()
+      });
 
-      const btn = document.getElementById('saveSettingsBtn');
+      const btn = document.getElementById('saveProfileBtn');
+      const origText = btn.textContent;
       btn.disabled = true;
       btn.textContent = '儲存中...';
 
@@ -677,20 +842,21 @@
         });
         const result = await res.json();
         if (result.status === 'success') {
-          siteSettings = Object.assign({}, siteSettings, result.settings || nextSettings);
+          siteSettings = Object.assign({}, nextSettings, result.settings || {});
           authUser.expiresAt = Date.now() + getAutoLogoutMs();
           localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
           applySiteSettings();
-          renderBookmarks();
-          closeSettingsModal();
+          btn.textContent = '已儲存 ✓';
+          setTimeout(() => { btn.textContent = origText; }, 1500);
         } else {
           alert(result.message);
+          btn.textContent = origText;
         }
       } catch {
         alert('儲存設定失敗，請檢查網路狀態。');
+        btn.textContent = origText;
       } finally {
         btn.disabled = false;
-        btn.textContent = '儲存設定';
       }
     }
 
@@ -760,32 +926,60 @@
       if (!authUser.expiresAt || Date.now() >= authUser.expiresAt) {
         const mins = siteSettings.autoLogoutMinutes || '10';
         authUser = null;
+        isPreviewPublic = false;
         localStorage.removeItem('shjhs_bm_auth');
         unlockedCategories.clear();
-        closeAllMenus();
         closeBookmarkModal();
         closeCategoryModal();
         closeCategoryPasswordModal();
-        closeSettingsModal();
         updateAuthUI();
         fetchBookmarks();
         alert(`登入已超過 ${mins} 分鐘，系統已自動登出。`);
       }
     }
 
+    function togglePreviewMode() {
+      switchPreviewMode(!isPreviewPublic);
+    }
+
+    function switchPreviewMode(toPublic) {
+      if (!authUser) return;
+      isPreviewPublic = toPublic;
+      updateAuthUI();
+    }
+
     function updateAuthUI() {
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
       document.getElementById('loginBtn').classList.toggle('hidden', isLoggedIn);
-      document.getElementById('addBtn').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('logoutBtn').classList.toggle('hidden', !isLoggedIn);
-      document.getElementById('settingsBtn').classList.toggle('hidden', !isLoggedIn);
       document.getElementById('userBadge').classList.toggle('hidden', !isLoggedIn);
-      
+      document.getElementById('userBadge').classList.toggle('inline-flex', isLoggedIn);
+      document.getElementById('togglePreviewBtn').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('togglePreviewBtn').classList.toggle('inline-flex', isLoggedIn);
+
       if (isLoggedIn) {
-        document.getElementById('userDisplayName').textContent = authUser.name || authUser.username;
+        document.getElementById('userDisplayName').textContent = '@' + (authUser.username || authUser.name);
+        document.getElementById('togglePreviewLabel').textContent = isPreviewPublic ? '返回管理後台' : '查看公開頁面';
       }
-      renderCategories();
-      renderBookmarks();
+
+      if (!isDataLoaded) {
+        document.getElementById('publicViewContainer').classList.add('hidden');
+        document.getElementById('adminDashboardContainer').classList.add('hidden');
+        return;
+      }
+
+      const showAdmin = isLoggedIn && !isPreviewPublic;
+      document.getElementById('adminDashboardContainer').classList.toggle('hidden', !showAdmin);
+      document.getElementById('publicViewContainer').classList.toggle('hidden', showAdmin);
+      document.getElementById('publicBackToAdminBar').classList.toggle('hidden', !(isLoggedIn && isPreviewPublic));
+
+      if (showAdmin) {
+        renderAdminWorkspace();
+        syncLivePreview();
+      } else {
+        renderPublicCategories();
+        renderPublicBookmarks();
+      }
     }
 
     function openLoginModal() {
@@ -839,6 +1033,7 @@
             name: result.user.name,
             expiresAt: Date.now() + getAutoLogoutMs()
           };
+          isPreviewPublic = false;
           localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
           document.getElementById('loginPassword').value = '';
           if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
@@ -861,9 +1056,9 @@
     async function logout() {
       if (confirm('確定要登出管理模式嗎？')) {
         authUser = null;
+        isPreviewPublic = false;
         localStorage.removeItem('shjhs_bm_auth');
         unlockedCategories.clear();
-        closeAllMenus();
         currentCategory = '全部';
         updateAuthUI();
         await fetchBookmarks();
@@ -895,11 +1090,10 @@
     }
 
     async function fetchBookmarks() {
-      closeAllMenus();
       const loading = document.getElementById('loadingState');
       const icon = document.getElementById('refreshIcon');
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
-      
+
       if (!isDataLoaded) {
         loading.classList.remove('hidden');
         loading.classList.add('flex');
@@ -967,8 +1161,7 @@
           }
 
           populateCategorySelect();
-          renderCategories();
-          renderBookmarks();
+          updateAuthUI();
         } else {
           alert('讀取失敗：' + result.message);
         }
@@ -979,6 +1172,236 @@
         loading.classList.add('hidden');
         loading.classList.remove('flex');
         icon?.classList.remove('fa-spin');
+      }
+    }
+
+    async function handleQuickAddSubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+
+      const titleInput = document.getElementById('quickAddTitle');
+      const urlInput = document.getElementById('quickAddUrl');
+      const title = titleInput.value.trim();
+      const url = urlInput.value.trim();
+      if (!title || !url) return;
+
+      const btn = document.getElementById('quickAddBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+      const defaultCat = allCategories.length > 0 ? allCategories[0].name : '常用資源';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'add',
+            url: url,
+            title: title,
+            category: defaultCat,
+            description: '',
+            author: authUser.name || authUser.username,
+            bookmarkPassword: '',
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          titleInput.value = '';
+          urlInput.value = '';
+          await fetchBookmarks();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('新增失敗，請檢查網路狀態。');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    function renderAdminWorkspace() {
+      const container = document.getElementById('adminCategoryGroups');
+      if (!container) return;
+
+      const html = allCategories.map((catObj, catIndex) => {
+        const itemsInCat = allBookmarks
+          .map((item, idx) => ({ item, idx }))
+          .filter(({ item }) => (item.category || '常用資源') === catObj.name);
+
+        const emptyDropAttr = `ondragover="handleCategoryDragOver(event)" ondragleave="handleCategoryDragLeave(event)" ondrop="handleDropToCategory(event, '${escapeHtml(catObj.name)}')"`;
+
+        const itemsHtml = itemsInCat.length > 0
+          ? itemsInCat.map(({ item, idx }) => `
+            <div id="row-idx-${idx}" class="bookmark-row rounded-2xl border-[2px] border-[#18181b] bg-[#faf6ee] p-3.5 transition"
+              ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})">
+              <div class="flex items-center gap-2.5">
+                <div class="flex flex-col items-center gap-1 shrink-0">
+                  <button type="button" onclick="moveBookmarkStep(${idx}, -1)" title="上移"
+                    class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#f96953] hover:text-white text-xs flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-arrow-up"></i>
+                  </button>
+                  <button type="button" onclick="moveBookmarkStep(${idx}, 1)" title="下移"
+                    class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#f96953] hover:text-white text-xs flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-arrow-down"></i>
+                  </button>
+                </div>
+
+                <div class="flex-1 min-w-0 space-y-2">
+                  <div class="flex items-center gap-1.5">
+                    <span draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()"
+                      title="拖曳移動排序或跨分類"
+                      class="cursor-grab active:cursor-grabbing text-zinc-400 hover:text-[#18181b] px-1">
+                      <i class="fa-solid fa-grip-vertical"></i>
+                    </span>
+                    <input type="text" value="${escapeHtml(item.title)}" readonly onclick="openBookmarkModal('edit', allBookmarks[${idx}])"
+                      class="neo-input w-full px-3.5 py-1.5 text-sm font-extrabold cursor-pointer">
+                  </div>
+                  <div class="flex items-center gap-1.5 pl-5">
+                    <input type="text" value="${item.isProtected ? '🔒 已設定存取密碼（點擊編輯）' : escapeHtml(item.url)}" readonly onclick="openBookmarkModal('edit', allBookmarks[${idx}])"
+                      class="neo-input w-full px-3.5 py-1.5 text-xs font-medium text-zinc-600 cursor-pointer">
+                  </div>
+                </div>
+
+                <div class="flex flex-col items-end gap-2 shrink-0 pl-1">
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="openBookmarkModal('edit', allBookmarks[${idx}])" title="編輯詳細設定"
+                      class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer">
+                      <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" onclick="duplicateBookmarkByIdx(${idx})" title="複製書籤"
+                      class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-emerald-100 text-xs flex items-center justify-center cursor-pointer">
+                      <i class="fa-regular fa-clone"></i>
+                    </button>
+                    <button type="button" onclick="deleteBookmarkByIdx(${idx})" title="刪除書籤"
+                      class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-red-600 hover:bg-red-100 text-xs flex items-center justify-center cursor-pointer">
+                      <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                  </div>
+
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white border border-[#18181b]/30 text-[#18181b]">
+                    ${item.isProtected ? '🔒 需密碼' : '公開'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          `).join('')
+          : `<div ${emptyDropAttr} class="category-drop-zone text-center text-xs font-bold opacity-55 py-5 rounded-2xl border-2 border-dashed border-[#18181b]/25">此分類尚無連結，可直接拖曳連結至此</div>`;
+
+        return `
+          <div class="space-y-2.5">
+            <div ${emptyDropAttr} class="category-drop-zone flex items-center justify-between gap-2 pb-1 border-b-2 border-[#18181b]/15">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-black">${escapeHtml(catObj.name)}</span>
+                ${catObj.isProtected ? '<i class="fa-solid fa-lock text-xs text-[#f96953]"></i>' : ''}
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="moveCategoryOrder(${catIndex}, -1)" ${catIndex === 0 ? 'disabled' : ''}
+                  title="分類上移"
+                  class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-30 text-xs flex items-center justify-center cursor-pointer">
+                  <i class="fa-solid fa-arrow-up"></i>
+                </button>
+                <button type="button" onclick="moveCategoryOrder(${catIndex}, 1)" ${catIndex === allCategories.length - 1 ? 'disabled' : ''}
+                  title="分類下移"
+                  class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-30 text-xs flex items-center justify-center cursor-pointer">
+                  <i class="fa-solid fa-arrow-down"></i>
+                </button>
+                <button type="button" onclick="openCategoryPasswordModal(${catIndex})"
+                  title="設定分類密碼"
+                  class="w-7 h-7 rounded-full border border-[#18181b] text-xs flex items-center justify-center cursor-pointer ${catObj.isProtected ? 'bg-[#f96953] text-white' : 'bg-white text-[#18181b]'}">
+                  <i class="fa-solid ${catObj.isProtected ? 'fa-lock' : 'fa-unlock'}"></i>
+                </button>
+                <button type="button" onclick="toggleCategoryVisibility(${catIndex})"
+                  title="${catObj.hidden ? '已隱藏（點擊切換為公開）' : '公開中（點擊切換為隱藏）'}"
+                  class="w-11 h-6 rounded-full border-[1.5px] border-[#18181b] p-0.5 transition cursor-pointer flex items-center ${catObj.hidden ? 'bg-zinc-300 justify-start' : 'bg-[#f96953] justify-end'}">
+                  <span class="w-4 h-4 rounded-full bg-white border border-[#18181b] block"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              ${itemsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = html;
+    }
+
+    async function moveBookmarkStep(idx, direction) {
+      if (!authUser) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= allBookmarks.length) return;
+
+      const movedItem = allBookmarks[idx];
+      const targetItem = allBookmarks[targetIdx];
+      const newCat = targetItem.category || '常用資源';
+      const isCatChanged = movedItem.category !== newCat;
+      movedItem.category = newCat;
+
+      allBookmarks[idx] = targetItem;
+      allBookmarks[targetIdx] = movedItem;
+
+      renderAdminWorkspace();
+      syncLivePreview();
+      await syncBookmarkOrderToServer(movedItem.id, isCatChanged ? newCat : '');
+    }
+
+    async function duplicateBookmarkByIdx(idx) {
+      if (!authUser || !allBookmarks[idx]) return;
+      const item = allBookmarks[idx];
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'duplicate',
+            id: item.id,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          await fetchBookmarks();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('複製失敗，請稍後再試。');
+      }
+    }
+
+    async function deleteBookmarkByIdx(idx) {
+      if (!authUser || !allBookmarks[idx]) return;
+      const item = allBookmarks[idx];
+      if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'delete',
+            id: item.id,
+            username: authUser.username,
+            password: authUser.password
+          })
+        });
+        const result = await res.json();
+        if (result.status === 'success') {
+          await fetchBookmarks();
+        } else {
+          alert(result.message);
+        }
+      } catch {
+        alert('刪除失敗，請稍後再試。');
       }
     }
 
@@ -1027,23 +1450,15 @@
       populateCategorySelect(defaultCat);
     }
 
-    function renderCategories() {
-      const isLoggedIn = !!(authUser && authUser.username);
+    function renderPublicCategories() {
       const container = document.getElementById('categoryBar');
-      if (!isDataLoaded) {
-        container.innerHTML = '';
-        return;
-      }
+      if (!isDataLoaded || !container) return;
 
       const usedCategories = new Set(allBookmarks.map(b => (b.category || '常用資源').trim()));
-      const visibleCats = isLoggedIn
-        ? allCategories
-        : allCategories.filter(c => !c.hidden && (usedCategories.has(c.name) || c.isProtected));
+      const visibleCats = allCategories.filter(c => !c.hidden && (usedCategories.has(c.name) || c.isProtected));
 
-      if (!isLoggedIn && visibleCats.length <= 1) {
-        if (currentCategory !== '全部') {
-          currentCategory = '全部';
-        }
+      if (visibleCats.length <= 1) {
+        if (currentCategory !== '全部') currentCategory = '全部';
         container.innerHTML = '';
         return;
       }
@@ -1051,53 +1466,42 @@
       if (currentCategory !== '全部' && !visibleCats.some(c => c.name === currentCategory)) {
         currentCategory = '全部';
       }
-      
-      const allActiveClass = currentCategory === '全部'
-        ? 'bg-[#0d2b52] text-white shadow-sm'
-        : 'bg-white/75 text-[#0d2b52] hover:bg-white';
+
+      const allClass = currentCategory === '全部'
+        ? 'bg-[#f96953] text-white border-[#18181b]'
+        : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40';
 
       let html = `
-        <button type="button" onclick="selectCategory('全部')" 
-          class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer ${allActiveClass}">
+        <button type="button" onclick="selectCategory('全部')"
+          class="px-3.5 py-1 rounded-full text-xs font-extrabold border-[1.5px] whitespace-nowrap transition cursor-pointer ${allClass}">
           全部
         </button>
       `;
 
       html += visibleCats.map(catObj => {
         const isActive = catObj.name === currentCategory;
-        const activeClass = isActive 
-          ? 'bg-[#0d2b52] text-white shadow-sm' 
-          : (catObj.hidden ? 'bg-slate-200/80 text-slate-500 hover:bg-white' : 'bg-white/75 text-[#0d2b52] hover:bg-white');
-        const hiddenIcon = catObj.hidden ? `<i class="fa-solid fa-eye-slash text-[10px] mr-1"></i>` : '';
-        const lockIcon = catObj.isProtected ? `<i class="fa-solid fa-lock text-[10px] text-amber-500 mr-1"></i>` : '';
+        const btnClass = isActive
+          ? 'bg-[#f96953] text-white border-[#18181b]'
+          : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40';
+        const lockIcon = catObj.isProtected ? `<i class="fa-solid fa-lock text-[10px] mr-1"></i>` : '';
         return `
-          <button type="button" onclick="selectCategory('${escapeHtml(catObj.name)}')" 
-            class="px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition cursor-pointer inline-flex items-center ${activeClass}">
-            ${hiddenIcon}${lockIcon}<span>${escapeHtml(catObj.name)}</span>
+          <button type="button" onclick="selectCategory('${escapeHtml(catObj.name)}')"
+            class="px-3.5 py-1 rounded-full text-xs font-extrabold border-[1.5px] whitespace-nowrap transition cursor-pointer inline-flex items-center ${btnClass}">
+            ${lockIcon}<span>${escapeHtml(catObj.name)}</span>
           </button>
         `;
       }).join('');
-
-      if (isLoggedIn) {
-        html += `
-          <button type="button" onclick="openCategoryModal()" title="新增分類標籤"
-            class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap bg-sky-600 hover:bg-sky-700 text-white shadow-sm transition flex items-center gap-1 cursor-pointer">
-            <i class="fa-solid fa-plus"></i><span>分類</span>
-          </button>
-        `;
-      }
 
       container.innerHTML = html;
     }
 
     function selectCategory(cat) {
-      closeAllMenus();
       currentCategory = cat;
       if (cat !== '全部') {
         collapsedCategories.delete(cat);
       }
-      renderCategories();
-      renderBookmarks();
+      renderPublicCategories();
+      renderPublicBookmarks();
     }
 
     function toggleCategoryCollapse(catName) {
@@ -1106,7 +1510,108 @@
       } else {
         collapsedCategories.add(catName);
       }
-      renderBookmarks();
+      renderPublicBookmarks();
+    }
+
+    function renderPublicBookmarks() {
+      const list = document.getElementById('bookmarkList');
+      const emptyState = document.getElementById('emptyState');
+      if (!isDataLoaded || !list) return;
+
+      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+      const indexedList = allBookmarks.map((item, idx) => ({ item, idx }));
+      const filtered = indexedList.filter(({ item }) => {
+        const matchCat = currentCategory === '全部' || item.category === currentCategory;
+        const matchKw = !keyword ||
+          item.title.toLowerCase().includes(keyword) ||
+          (item.url && item.url.toLowerCase().includes(keyword)) ||
+          item.description.toLowerCase().includes(keyword);
+        return matchCat && matchKw;
+      });
+
+      const targetCategories = currentCategory === '全部'
+        ? allCategories
+        : allCategories.filter(catObj => catObj.name === currentCategory);
+
+      const sectionsHtml = [];
+
+      targetCategories.forEach(catObj => {
+        if (catObj.hidden) return;
+
+        const isCatLocked = catObj.isProtected && !unlockedCategories.has(catObj.name);
+        const itemsInCat = filtered.filter(({ item }) => (item.category || '常用資源') === catObj.name);
+
+        if (!isCatLocked && itemsInCat.length === 0) return;
+        if (isCatLocked && keyword && !catObj.name.toLowerCase().includes(keyword)) return;
+
+        const isCollapsed = !keyword && collapsedCategories.has(catObj.name);
+        const collapseIcon = isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down';
+
+        let bodyHtml = '';
+        if (isCatLocked) {
+          bodyHtml = `
+            <button type="button" onclick="openUnlockCategoryModal('${escapeHtml(catObj.name)}')"
+              class="neo-pill-btn w-full py-3.5 px-5 flex items-center justify-center gap-2 text-sm font-extrabold cursor-pointer">
+              <i class="fa-solid fa-lock text-[#f96953]"></i>
+              <span>點擊輸入密碼解鎖此分類</span>
+            </button>
+          `;
+        } else {
+          bodyHtml = itemsInCat.map(({ item, idx }) => {
+            if (item.isProtected) {
+              return `
+                <button type="button" onclick="openUnlockModal(${idx})"
+                  class="neo-pill-btn w-full py-3.5 px-5 text-center cursor-pointer block">
+                  <div class="text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-lock text-[#f96953] text-xs"></i>
+                    <span>${escapeHtml(item.title)}</span>
+                  </div>
+                  ${item.description ? `<div class="text-xs opacity-60 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
+                </button>
+              `;
+            }
+            return `
+              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"
+                class="neo-pill-btn w-full py-3.5 px-5 text-center block">
+                <div class="text-sm sm:text-[15px] font-extrabold">
+                  ${escapeHtml(item.title)}
+                </div>
+                ${item.description ? `<div class="text-xs opacity-60 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
+              </a>
+            `;
+          }).join('');
+        }
+
+        const showHeader = allCategories.filter(c => !c.hidden).length > 1 || isCatLocked;
+        const headerHtml = showHeader ? `
+          <div class="flex items-center justify-center">
+            <button type="button" onclick="toggleCategoryCollapse('${escapeHtml(catObj.name)}')"
+              class="text-xs font-extrabold tracking-wider px-3.5 py-1 rounded-full bg-black/5 hover:bg-black/10 inline-flex items-center gap-1.5 transition cursor-pointer">
+              <i class="fa-solid ${collapseIcon} text-[10px]"></i>
+              ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#f96953] text-[10px]"></i>' : ''}
+              <span>${escapeHtml(catObj.name)}</span>
+            </button>
+          </div>
+        ` : '';
+
+        sectionsHtml.push(`
+          <section class="space-y-3">
+            ${headerHtml}
+            <div class="space-y-3.5 ${isCollapsed ? 'hidden' : ''}">
+              ${bodyHtml}
+            </div>
+          </section>
+        `);
+      });
+
+      if (sectionsHtml.length === 0) {
+        list.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      list.innerHTML = sectionsHtml.join('');
     }
 
     async function moveCategoryOrder(catIndex, direction) {
@@ -1119,8 +1624,8 @@
       allCategories[targetIndex] = temp;
 
       populateCategorySelect();
-      renderCategories();
-      renderBookmarks();
+      renderAdminWorkspace();
+      syncLivePreview();
 
       try {
         const res = await fetch(API_URL, {
@@ -1194,10 +1699,9 @@
               password: newCatPass
             });
           }
-          currentCategory = '全部';
           populateCategorySelect();
-          renderCategories();
-          renderBookmarks();
+          renderAdminWorkspace();
+          syncLivePreview();
           closeCategoryModal();
         } else {
           alert(result.message);
@@ -1256,8 +1760,8 @@
         if (result.status === 'success') {
           catObj.password = nextPass;
           catObj.isProtected = nextPass.length > 0;
-          renderCategories();
-          renderBookmarks();
+          renderAdminWorkspace();
+          syncLivePreview();
           closeCategoryPasswordModal();
         } else {
           alert(result.message);
@@ -1277,8 +1781,8 @@
 
       const nextHidden = !catObj.hidden;
       catObj.hidden = nextHidden;
-      renderCategories();
-      renderBookmarks();
+      renderAdminWorkspace();
+      syncLivePreview();
 
       try {
         const res = await fetch(API_URL, {
@@ -1296,14 +1800,14 @@
         const result = await res.json();
         if (result.status !== 'success') {
           catObj.hidden = !nextHidden;
-          renderCategories();
-          renderBookmarks();
+          renderAdminWorkspace();
+          syncLivePreview();
           alert(result.message);
         }
       } catch {
         catObj.hidden = !nextHidden;
-        renderCategories();
-        renderBookmarks();
+        renderAdminWorkspace();
+        syncLivePreview();
         alert('更新分類顯示狀態失敗，請檢查網路狀態。');
       }
     }
@@ -1330,7 +1834,7 @@
       const btn = document.getElementById('unlockCatSubmitBtn');
       const origHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
       try {
         const res = await fetch(API_URL, {
@@ -1348,7 +1852,7 @@
           unlockedCategories.add(catName);
           collapsedCategories.delete(catName);
           closeUnlockCategoryModal();
-          renderBookmarks();
+          renderPublicBookmarks();
         } else {
           showPasswordError(inputEl);
         }
@@ -1360,328 +1864,7 @@
       }
     }
 
-    function getTitleFontSizeClass() {
-      if (siteSettings.fontSize === 'sm') return 'text-sm sm:text-[15px]';
-      if (siteSettings.fontSize === 'lg') return 'text-base sm:text-lg';
-      return 'text-[15px] sm:text-base';
-    }
-
-    function renderCardHtml(item, idx, isLoggedIn, canDragReorder) {
-      const isLocked = item.isProtected === true;
-      const domain = item.domain || (isLocked ? '' : getDomain(item.url));
-      const faviconUrl = domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64` : '';
-      const fontSizeClass = getTitleFontSizeClass();
-      
-      const dragHandleHtml = canDragReorder ? `
-        <div draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()" class="drag-handle cursor-grab active:cursor-grabbing text-slate-300 hover:text-sky-600 pr-2 py-2 flex items-center justify-center shrink-0">
-          <i class="fa-solid fa-grip-vertical text-base"></i>
-        </div>
-      ` : '';
-
-      const iconInnerHtml = faviconUrl
-        ? `<img src="${faviconUrl}" alt="" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden')" class="w-7 h-7 object-contain"><i class="fa-solid fa-globe text-slate-400 text-lg hidden"></i>`
-        : `<i class="fa-solid fa-globe text-slate-400 text-lg"></i>`;
-
-      const leftIconHtml = isLocked ? `
-        <button type="button" onclick="openUnlockModal(${idx})" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100 cursor-pointer">
-          ${iconInnerHtml}
-        </button>
-      ` : `
-        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 flex items-center justify-center bg-slate-50 border border-slate-100">
-          ${iconInnerHtml}
-        </a>
-      `;
-
-      const centerTitleHtml = isLocked ? `
-        <button type="button" onclick="openUnlockModal(${idx})" class="flex-1 text-center px-3 min-w-0 cursor-pointer">
-          <div class="font-bold text-[#0d2b52] ${fontSizeClass} leading-snug break-words flex items-center justify-center gap-1.5 flex-wrap">
-            <span>${escapeHtml(item.title)}</span>
-            <span class="text-[11px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold shrink-0 inline-flex items-center gap-1">
-              <i class="fa-solid fa-lock text-[10px]"></i>
-              <span>需密碼</span>
-            </span>
-          </div>
-          ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
-        </button>
-      ` : `
-        <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-3 min-w-0">
-          <div class="font-bold text-[#0d2b52] ${fontSizeClass} leading-snug break-words">
-            ${escapeHtml(item.title)}
-          </div>
-          ${item.description ? `<div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.description)}</div>` : ''}
-        </a>
-      `;
-
-      const rightActionHtml = isLoggedIn ? `
-        <button type="button" onclick="openGlobalMenu(event, ${idx})" title="操作選單"
-          class="card-menu-trigger w-10 h-10 rounded-full hover:bg-slate-100 text-slate-400 hover:text-[#0d2b52] flex items-center justify-center shrink-0 transition cursor-pointer">
-          <i class="fa-solid fa-ellipsis-vertical pointer-events-none"></i>
-        </button>
-      ` : `<div class="w-10 h-10 shrink-0"></div>`;
-
-      const dropZoneAttr = canDragReorder ? `ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})"` : '';
-
-      return `
-        <div id="row-idx-${idx}" class="bookmark-row" ${dropZoneAttr}>
-          <div class="link-card bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] flex items-center px-3.5 py-3.5 sm:py-4">
-            ${dragHandleHtml}
-            ${leftIconHtml}
-            ${centerTitleHtml}
-            ${rightActionHtml}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderBookmarks() {
-      closeAllMenus();
-      const list = document.getElementById('bookmarkList');
-      const emptyState = document.getElementById('emptyState');
-
-      if (!isDataLoaded) {
-        list.innerHTML = '';
-        emptyState.classList.add('hidden');
-        emptyState.classList.remove('flex');
-        return;
-      }
-
-      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
-      const isLoggedIn = !!(authUser && authUser.username);
-      const canDragReorder = isLoggedIn && currentCategory === '全部' && !keyword && allBookmarks.length > 0;
-
-      const indexedList = allBookmarks.map((item, idx) => ({ item, idx }));
-      const filtered = indexedList.filter(({ item }) => {
-        const matchCat = currentCategory === '全部' || item.category === currentCategory;
-        const matchKw = !keyword || 
-          item.title.toLowerCase().includes(keyword) || 
-          (item.url && item.url.toLowerCase().includes(keyword)) || 
-          item.description.toLowerCase().includes(keyword);
-        return matchCat && matchKw;
-      });
-
-      const indexedCategories = allCategories.map((catObj, catIndex) => ({ catObj, catIndex }));
-      const targetCategories = currentCategory === '全部'
-        ? indexedCategories
-        : indexedCategories.filter(({ catObj }) => catObj.name === currentCategory);
-
-      const sectionsHtml = [];
-
-      targetCategories.forEach(({ catObj, catIndex }) => {
-        if (!isLoggedIn && catObj.hidden) return;
-
-        const isCatLockedForVisitor = !isLoggedIn && catObj.isProtected && !unlockedCategories.has(catObj.name);
-        const itemsInCat = filtered.filter(({ item }) => (item.category || '常用資源') === catObj.name);
-
-        if (!isCatLockedForVisitor) {
-          if (itemsInCat.length === 0 && !isLoggedIn) return;
-          if (itemsInCat.length === 0 && keyword) return;
-        } else if (keyword && !catObj.name.toLowerCase().includes(keyword)) {
-          return;
-        }
-
-        const isCollapsed = !keyword && collapsedCategories.has(catObj.name);
-        const emptyDropAttr = canDragReorder
-          ? `ondragover="handleCategoryDragOver(event)" ondragleave="handleCategoryDragLeave(event)" ondrop="handleDropToCategory(event, '${escapeHtml(catObj.name)}')"`
-          : '';
-
-        let bodyHtml = '';
-        if (isCatLockedForVisitor) {
-          bodyHtml = `
-            <button type="button" onclick="openUnlockCategoryModal('${escapeHtml(catObj.name)}')"
-              class="w-full bg-white/85 hover:bg-white rounded-2xl shadow-[0_3px_10px_rgba(13,43,82,0.06)] py-4 px-4 flex items-center justify-center gap-2 text-sm font-bold text-[#0d2b52] transition cursor-pointer">
-              <i class="fa-solid fa-lock text-amber-500"></i>
-              <span>此分類已加密，點擊輸入密碼查看書籤</span>
-            </button>
-          `;
-        } else if (itemsInCat.length > 0) {
-          bodyHtml = itemsInCat.map(({ item, idx }) => renderCardHtml(item, idx, isLoggedIn, canDragReorder)).join('');
-        } else {
-          bodyHtml = `<div ${emptyDropAttr} class="category-drop-zone text-center text-xs font-bold text-[#0d2b52]/50 bg-white/45 rounded-2xl py-4 border border-dashed border-[#0d2b52]/20 transition">此分類尚無書籤，可拖曳書籤至此或點擊上方「新增書籤」</div>`;
-        }
-
-        const adminControlsHtml = isLoggedIn ? `
-          <div class="inline-flex items-center gap-1 shrink-0">
-            <button type="button" onclick="moveCategoryOrder(${catIndex}, -1)" ${catIndex === 0 ? 'disabled' : ''}
-              title="分類上移"
-              class="w-7 h-7 rounded-full bg-white/80 hover:bg-white disabled:opacity-30 text-[#0d2b52] text-xs flex items-center justify-center shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
-              <i class="fa-solid fa-arrow-up"></i>
-            </button>
-            <button type="button" onclick="moveCategoryOrder(${catIndex}, 1)" ${catIndex === allCategories.length - 1 ? 'disabled' : ''}
-              title="分類下移"
-              class="w-7 h-7 rounded-full bg-white/80 hover:bg-white disabled:opacity-30 text-[#0d2b52] text-xs flex items-center justify-center shadow-sm transition cursor-pointer disabled:cursor-not-allowed">
-              <i class="fa-solid fa-arrow-down"></i>
-            </button>
-            <button type="button" onclick="openCategoryPasswordModal(${catIndex})"
-              title="${catObj.isProtected ? '已設定分類密碼，點擊修改或清除' : '設定分類瀏覽密碼'}"
-              class="w-7 h-7 rounded-full text-xs flex items-center justify-center shadow-sm transition cursor-pointer ${catObj.isProtected ? 'bg-amber-500 text-white hover:bg-amber-600' : 'bg-white/80 text-slate-500 hover:bg-white'}">
-              <i class="fa-solid ${catObj.isProtected ? 'fa-lock' : 'fa-unlock'}"></i>
-            </button>
-            <button type="button" onclick="toggleCategoryVisibility(${catIndex})"
-              title="${catObj.hidden ? '目前為隱藏狀態，點擊設為公開' : '目前為公開狀態，點擊隱藏此分類與書籤'}"
-              class="text-xs font-bold px-2.5 h-7 rounded-full transition cursor-pointer inline-flex items-center gap-1 ${catObj.hidden ? 'bg-slate-600 text-white hover:bg-slate-700' : 'bg-white/80 text-sky-700 hover:bg-white shadow-sm'}">
-              <i class="fa-solid ${catObj.hidden ? 'fa-eye-slash' : 'fa-eye'}"></i>
-              <span class="hidden sm:inline">${catObj.hidden ? '已隱藏' : '公開中'}</span>
-            </button>
-          </div>
-        ` : '';
-
-        const sectionOpacityClass = (isLoggedIn && catObj.hidden) ? 'opacity-65' : '';
-        const collapseIconClass = isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down';
-
-        sectionsHtml.push(`
-          <section class="space-y-3 transition-opacity ${sectionOpacityClass}">
-            <div ${emptyDropAttr} class="category-drop-zone flex items-center justify-center gap-2 px-1 pt-1 transition">
-              <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
-              <button type="button" onclick="toggleCategoryCollapse('${escapeHtml(catObj.name)}')"
-                title="${isCollapsed ? '點擊展開分類' : '點擊收合分類'}"
-                class="text-sm sm:text-base font-black text-[#0d2b52] tracking-wider px-3.5 py-1 rounded-full bg-white/75 hover:bg-white shadow-sm inline-flex items-center gap-1.5 transition cursor-pointer">
-                <i class="fa-solid ${collapseIconClass} text-xs text-sky-600"></i>
-                ${catObj.isProtected ? '<i class="fa-solid fa-lock text-amber-500 text-xs"></i>' : ''}
-                ${catObj.hidden ? '<i class="fa-solid fa-eye-slash text-slate-500 text-xs"></i>' : ''}
-                <span>${escapeHtml(catObj.name)}</span>
-              </button>
-              ${adminControlsHtml}
-              <div class="h-px flex-1 bg-[#0d2b52]/15"></div>
-            </div>
-            <div class="space-y-3.5 ${isCollapsed ? 'hidden' : ''}">
-              ${bodyHtml}
-            </div>
-          </section>
-        `);
-      });
-
-      if (sectionsHtml.length === 0) {
-        list.innerHTML = '';
-        emptyState.classList.remove('hidden');
-        emptyState.classList.add('flex');
-        return;
-      }
-
-      emptyState.classList.add('hidden');
-      emptyState.classList.remove('flex');
-      list.innerHTML = sectionsHtml.join('');
-    }
-
-    function openGlobalMenu(e, idx) {
-      e.preventDefault();
-      e.stopPropagation();
-      const menu = document.getElementById('globalCardMenu');
-      const item = allBookmarks[idx];
-      if (!menu || !item) return;
-
-      if (activeMenuIndex === idx && !menu.classList.contains('hidden')) {
-        closeAllMenus();
-        return;
-      }
-
-      activeMenuIndex = idx;
-      const copyBtn = document.getElementById('menuBtnCopy');
-      if (copyBtn) {
-        copyBtn.classList.toggle('hidden', item.isProtected === true);
-      }
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const menuWidth = 160;
-      const leftPos = Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth));
-      const topPos = Math.min(window.innerHeight - 190, rect.bottom + 6);
-
-      menu.style.left = `${leftPos}px`;
-      menu.style.top = `${topPos}px`;
-      menu.classList.remove('hidden');
-    }
-
-    function closeAllMenus() {
-      const menu = document.getElementById('globalCardMenu');
-      if (menu) menu.classList.add('hidden');
-      activeMenuIndex = null;
-    }
-
-    function handleGlobalCopy() {
-      const idx = activeMenuIndex;
-      closeAllMenus();
-      if (idx === null || !allBookmarks[idx]) return;
-      const item = allBookmarks[idx];
-      if (!item.url) {
-        alert('無法取得此書籤網址');
-        return;
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(item.url).then(() => {
-          alert('已複製該網站連結！');
-        }).catch(() => {
-          prompt('請手動複製以下網址：', item.url);
-        });
-      } else {
-        prompt('請手動複製以下網址：', item.url);
-      }
-    }
-
-    async function handleGlobalDuplicate() {
-      const idx = activeMenuIndex;
-      closeAllMenus();
-      if (idx === null || !allBookmarks[idx] || !authUser) return;
-      const item = allBookmarks[idx];
-
-      try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'duplicate',
-            id: item.id,
-            username: authUser.username,
-            password: authUser.password
-          })
-        });
-        const result = await res.json();
-        if (result.status === 'success') {
-          await fetchBookmarks();
-        } else {
-          alert(result.message);
-        }
-      } catch {
-        alert('複製書籤失敗，請稍後再試。');
-      }
-    }
-
-    function handleGlobalEdit() {
-      const idx = activeMenuIndex;
-      closeAllMenus();
-      if (idx === null || !allBookmarks[idx]) return;
-      openBookmarkModal('edit', allBookmarks[idx]);
-    }
-
-    async function handleGlobalDelete() {
-      const idx = activeMenuIndex;
-      closeAllMenus();
-      if (idx === null || !allBookmarks[idx] || !authUser) return;
-      const item = allBookmarks[idx];
-      if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
-
-      try {
-        const res = await fetch(API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ 
-            action: 'delete', 
-            id: item.id, 
-            username: authUser.username, 
-            password: authUser.password 
-          })
-        });
-        const result = await res.json();
-        if (result.status === 'success') {
-          await fetchBookmarks();
-        } else {
-          alert(result.message);
-        }
-      } catch {
-        alert('刪除失敗，請稍後再試。');
-      }
-    }
-
     function handleDragStart(e, idx) {
-      closeAllMenus();
       draggedBookmarkIndex = idx;
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', String(idx));
@@ -1772,9 +1955,8 @@
       allBookmarks.splice(adjustedTarget, 0, movedItem);
       draggedBookmarkIndex = null;
 
-      collapsedCategories.delete(targetCategory);
-      renderBookmarks();
-
+      renderAdminWorkspace();
+      syncLivePreview();
       await syncBookmarkOrderToServer(movedItem.id, isCategoryChanged ? targetCategory : '');
     }
 
@@ -1791,9 +1973,8 @@
       allBookmarks.push(movedItem);
       draggedBookmarkIndex = null;
 
-      collapsedCategories.delete(targetCategory);
-      renderBookmarks();
-
+      renderAdminWorkspace();
+      syncLivePreview();
       await syncBookmarkOrderToServer(movedItem.id, isCategoryChanged ? targetCategory : '');
     }
 
@@ -1821,7 +2002,7 @@
       const btn = document.getElementById('unlockSubmitBtn');
       const origHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
       try {
         const res = await fetch(API_URL, {
@@ -1847,7 +2028,7 @@
         } else {
           showPasswordError(inputEl);
         }
-      } catch (err) {
+      } catch {
         alert('驗證連線失敗，請檢查網路狀態。');
       } finally {
         btn.disabled = false;
@@ -1860,20 +2041,16 @@
         openLoginModal();
         return;
       }
-      closeAllMenus();
       const modal = document.getElementById('bookmarkModal');
       const titleEl = document.getElementById('modalTitle');
       const inputUrl = document.getElementById('inputUrl');
       const inputTitle = document.getElementById('inputTitle');
       const inputBookmarkPassword = document.getElementById('inputBookmarkPassword');
 
-      inputUrl.placeholder = 'https://google.com';
-      inputTitle.placeholder = 'Google';
-      inputBookmarkPassword.placeholder = '1234';
       document.getElementById('formAction').value = mode;
 
       if (mode === 'edit' && item) {
-        titleEl.textContent = '編輯書籤按鈕';
+        titleEl.textContent = '編輯書籤';
         document.getElementById('bookmarkId').value = item.id;
         inputUrl.value = item.url || '';
         inputTitle.value = item.title;
@@ -1904,18 +2081,6 @@
             }
           } catch {}
         }
-      } else {
-        titleEl.textContent = '新增書籤按鈕';
-        document.getElementById('bookmarkId').value = '';
-        inputUrl.value = '';
-        inputTitle.value = '';
-        const defaultCat = currentCategory !== '全部' ? currentCategory : '常用資源';
-        populateCategorySelect(defaultCat);
-        document.getElementById('inputDesc').value = '';
-        document.getElementById('inputAuthor').value = authUser.name || '';
-        inputBookmarkPassword.value = '';
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
       }
     }
 
@@ -1978,14 +2143,6 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = originalHtml;
-      }
-    }
-
-    function getDomain(url) {
-      try {
-        return new URL(url).hostname;
-      } catch {
-        return url;
       }
     }
 
