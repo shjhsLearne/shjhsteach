@@ -7,7 +7,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
-  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
   <style>
     :root { --bg-page: #faf6ee; --bg-card: #ffffff; --ink-main: #18181b; }
     body.theme-dark { --bg-page: #18181b; --bg-card: #27272a; --ink-main: #fafafa; }
@@ -63,7 +62,7 @@
         <i class="fa-solid fa-qrcode text-[#c93b26]" aria-hidden="true"></i><span class="hidden sm:inline">分享</span>
       </button>
 
-      <button type="button" onclick="fetchBookmarks(true)" id="refreshBtn" aria-label="重新同步雲端試算表資料"
+      <button type="button" onclick="fetchBookmarks(true)" id="refreshBtn" aria-label="重新整理資料"
         class="neo-btn bg-white text-[#18181b] w-9 h-9 rounded-full text-sm inline-flex items-center justify-center cursor-pointer">
         <i class="fa-solid fa-rotate-right" id="refreshIcon" aria-hidden="true"></i>
       </button>
@@ -115,7 +114,7 @@
       </div>
 
       <div id="bookmarkList" class="space-y-5"></div>
-      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.2</footer>
+      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.4</footer>
     </div>
 
     <div id="adminDashboardContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-8 pt-2 pb-24">
@@ -370,7 +369,7 @@
           <button type="button" onclick="closeModalById('loginModal')" class="px-4 py-2 text-xs font-bold cursor-pointer">取消</button>
           <button type="submit" id="loginSubmitBtn" class="neo-btn neo-primary px-6 py-2 rounded-full text-xs font-extrabold cursor-pointer">確認登入</button>
         </div>
-        <div class="g-recaptcha" data-sitekey="__RECAPTCHA_SITE_KEY_PLACEHOLDER__" data-callback="onRecaptchaSuccess" data-size="invisible"></div>
+        <div id="recaptchaMount" aria-hidden="true" tabindex="-1"></div>
       </form>
     </div>
   </div>
@@ -432,13 +431,46 @@
 
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
+    const RECAPTCHA_SITE_KEY = "__RECAPTCHA_SITE_KEY_PLACEHOLDER__";
     const SEARCH_PARAMS = new URLSearchParams(window.location.search);
     const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
     const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
     let siteSettings = {}, allBookmarks = [], allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
     let currentCategory = '全部', authUser = null, draggedBookmarkIndex = null;
     let collapsedCategories = new Set(), unlockedCategories = new Set();
-    let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null, platformPrompted = false;
+    let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null, platformPrompted = false, recaptchaWidgetId = null;
+
+    function sanitizeRecaptchaFrames() {
+      document.querySelectorAll('iframe[title*="reCAPTCHA"], iframe[src*="recaptcha"]').forEach((iframe) => {
+        const r = iframe.getAttribute('role');
+        if (r === 'presentation' || r === 'none') iframe.removeAttribute('role');
+      });
+    }
+
+    const recaptchaObserver = new MutationObserver(() => sanitizeRecaptchaFrames());
+    recaptchaObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['role'] });
+
+    window.onRecaptchaScriptLoad = function() {
+      const mount = document.getElementById('recaptchaMount');
+      if (mount && recaptchaWidgetId === null && typeof grecaptcha !== 'undefined') {
+        recaptchaWidgetId = grecaptcha.render(mount, {
+          sitekey: RECAPTCHA_SITE_KEY,
+          callback: onRecaptchaSuccess,
+          size: 'invisible'
+        });
+      }
+      sanitizeRecaptchaFrames();
+    };
+
+    function ensureRecaptchaLoaded() {
+      if (document.getElementById('google-recaptcha-sdk')) return;
+      const script = document.createElement('script');
+      script.id = 'google-recaptcha-sdk';
+      script.src = 'https://www.google.com/recaptcha/api.js?onload=onRecaptchaScriptLoad&render=explicit';
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
       if (!FORCE_PUBLIC_VIEW) restoreAuthSession();
@@ -697,10 +729,19 @@
       }
     }
 
-    function openLoginModal(triggerEl = null) { openModalWithFocus('loginModal', triggerEl, 'loginUsername'); }
+    function openLoginModal(triggerEl = null) {
+      ensureRecaptchaLoaded();
+      openModalWithFocus('loginModal', triggerEl, 'loginUsername');
+    }
+
     function triggerInvisibleLogin() {
       if (!document.getElementById('loginUsername').value.trim() || !document.getElementById('loginPassword').value.trim()) { alert('請先輸入帳號與密碼！'); return; }
-      if (typeof grecaptcha !== 'undefined') grecaptcha.execute();
+      if (typeof grecaptcha !== 'undefined' && recaptchaWidgetId !== null) {
+        grecaptcha.execute(recaptchaWidgetId);
+      } else {
+        ensureRecaptchaLoaded();
+        alert('安全驗證元件載入中，請稍候 1 秒再按確認登入。');
+      }
     }
 
     async function onRecaptchaSuccess(recaptchaToken) {
@@ -714,10 +755,10 @@
           authUser = { username: result.user.username, password, name: result.user.name, expiresAt: Date.now() + getAutoLogoutMs() };
           localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
           document.getElementById('loginPassword').value = '';
-          if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+          if (typeof grecaptcha !== 'undefined' && recaptchaWidgetId !== null) grecaptcha.reset(recaptchaWidgetId);
           if (FORCE_PUBLIC_VIEW) window.history.replaceState({}, '', getBasePageUrl());
           closeModalById('loginModal'); updateAuthUI(); await fetchBookmarks();
-        } else { if (typeof grecaptcha !== 'undefined') grecaptcha.reset(); alert(result.message); }
+        } else { if (typeof grecaptcha !== 'undefined' && recaptchaWidgetId !== null) grecaptcha.reset(recaptchaWidgetId); alert(result.message); }
       } catch { alert('登入連線失敗，請檢查網路狀態。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
     }
 
