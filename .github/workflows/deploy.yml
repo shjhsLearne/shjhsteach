@@ -1,52 +1,1313 @@
-name: Deploy Linktree Bookmarks to GitHub Pages
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>測試國中領域資源網</title>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg-page: #faf6ee; --bg-card: #ffffff; --ink-main: #18181b; }
+    body.theme-dark { --bg-page: #18181b; --bg-card: #27272a; --ink-main: #fafafa; }
+    body { font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif; background-color: var(--bg-page); color: var(--ink-main); overflow-x: hidden; transition: background-color 0.25s, color 0.25s; }
+    *:focus-visible { outline: 3px solid #0284c7 !important; outline-offset: 2px !important; }
+    .skip-link { position: absolute; left: -9999px; top: 0.75rem; z-index: 99999; background: #c93b26; color: #fff; font-weight: 800; padding: 0.6rem 1.25rem; border-radius: 9999px; border: 2px solid #18181b; box-shadow: 3px 3px 0 #18181b; }
+    .skip-link:focus { left: 1rem; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .neo-box { background-color: var(--bg-card); border: 2.5px solid #18181b; border-radius: 1.5rem; box-shadow: 5px 5px 0 #18181b; }
+    body.theme-dark .neo-box { border-color: #f4f4f5; box-shadow: 5px 5px 0 #09090b; }
+    .neo-category-block { background-color: rgba(255,255,255,0.65); border: 2px solid #18181b; border-radius: 1.25rem; box-shadow: 4px 4px 0 #18181b; }
+    body.theme-dark .neo-category-block { background-color: rgba(39,39,42,0.75); border-color: #f4f4f5; box-shadow: 4px 4px 0 #09090b; }
+    .neo-btn { border: 2px solid #18181b; box-shadow: 3px 3px 0 #18181b; transition: transform 0.12s, box-shadow 0.12s; }
+    .neo-btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #18181b; }
+    .neo-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #18181b; }
+    body.theme-dark .neo-btn { border-color: #f4f4f5; box-shadow: 3px 3px 0 #09090b; }
+    .neo-primary { background-color: #c93b26; color: #ffffff; }
+    .neo-pill-btn { background-color: #fff; color: #18181b; border: 2px solid #18181b; border-radius: 9999px; box-shadow: 3px 3px 0 #18181b; transition: transform 0.12s, box-shadow 0.12s; }
+    .neo-pill-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #18181b; }
+    body.theme-dark .neo-pill-btn { background-color: #27272a; color: #fafafa; border-color: #f4f4f5; box-shadow: 3px 3px 0 #09090b; }
+    .neo-input { background-color: #fff; color: #18181b; border: 1.5px solid #18181b; border-radius: 9999px; }
+    .neo-textarea { background-color: #fff; color: #18181b; border: 1.5px solid #18181b; border-radius: 1rem; }
+    .phone-frame { background-color: var(--bg-page); color: var(--ink-main); border: 6px solid #18181b; border-radius: 2.75rem; box-shadow: 8px 8px 0 #18181b; }
+    body.theme-dark .phone-frame { border-color: #f4f4f5; box-shadow: 8px 8px 0 #09090b; }
+    .dragging-card { opacity: 0.45; }
+    .drag-over-top { border-top: 3px solid #c93b26 !important; }
+    .drag-over-bottom { border-bottom: 3px solid #c93b26 !important; }
+    .drag-over-category { outline: 2.5px dashed #c93b26 !important; outline-offset: 2px; }
+    @keyframes countdownCircle { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 251.33; } }
+    .animate-countdown-ring { animation: countdownCircle 5s linear forwards; }
+    @keyframes popShake { 0% { transform: scale(0.85); opacity: 0; } 40% { transform: scale(1.03) translateX(-4px); opacity: 1; } 60% { transform: scale(1) translateX(4px); } 100% { transform: scale(1) translateX(0); opacity: 1; } }
+    .animate-error-pop { animation: popShake 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-[#c93b26]/20">
+  <a href="#main-content" class="skip-link">跳到主要內容區</a>
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+  <header class="relative z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
+    <a href="" onclick="reloadCurrentPage(event)" aria-label="重新載入首頁"
+      class="text-lg sm:text-2xl font-black tracking-tight flex items-center min-w-0 truncate cursor-pointer hover:opacity-85 transition">
+      <span id="brandLogoText" class="truncate">測試國中領域資源網</span><span id="brandLogoDot" class="text-[#c93b26]" aria-hidden="true">.</span>
+    </a>
 
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+    <nav aria-label="主要功能導覽" class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+      <button type="button" onclick="openPublicInNewTab()" id="openPublicTabBtn" aria-label="在新分頁查看公開頁面"
+        class="hidden neo-btn bg-white text-[#18181b] px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold items-center gap-1.5 cursor-pointer">
+        <span>查看公開頁面</span><i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+      </button>
 
-    steps:
-      - name: 1. Fetch index.html
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl -H "Authorization: Bearer $GH_TOKEN" \
-               -H "Accept: application/vnd.github.v3.raw" \
-               -L "https://api.github.com/repos/${{ github.repository }}/contents/index.html?ref=main" \
-               -o index.html
+      <button type="button" onclick="openShareModal(this)" aria-label="顯示網址與 QR Code 分享視窗"
+        class="neo-btn bg-white text-[#18181b] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-qrcode text-[#c93b26]" aria-hidden="true"></i><span class="hidden sm:inline">分享</span>
+      </button>
 
-      - name: 2. Inject Secrets & Generate 404.html
-        env:
-          API_URL: ${{ secrets.GAS_API_URL }}
-          SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
-        run: |
-          node -e '
-            const fs = require("fs");
-            const url = (process.env.API_URL || "").trim();
-            const siteKey = (process.env.SITE_KEY || "").trim();
-            if (!url || !siteKey) {
-              console.error("Missing GAS_API_URL or RECAPTCHA_SITE_KEY in Secrets.");
-              process.exit(1);
+      <button type="button" onclick="fetchBookmarks(true)" id="refreshBtn" aria-label="重新整理資料"
+        class="neo-btn bg-white text-[#18181b] w-9 h-9 rounded-full text-sm inline-flex items-center justify-center cursor-pointer">
+        <i class="fa-solid fa-rotate-right" id="refreshIcon" aria-hidden="true"></i>
+      </button>
+
+      <button type="button" onclick="openLoginModal(this)" id="loginBtn"
+        class="hidden neo-btn neo-primary px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold items-center gap-1.5 cursor-pointer">
+        <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>登入</span>
+      </button>
+
+      <span id="userBadge" class="hidden neo-btn bg-[#d0c3f1] text-[#18181b] px-3.5 py-1.5 rounded-full text-xs font-extrabold items-center gap-1.5">
+        <span class="sr-only">目前登入帳號：</span><span id="userDisplayName"></span>
+      </span>
+
+      <button type="button" onclick="logout()" id="logoutBtn"
+        class="hidden text-xs sm:text-sm font-bold px-2.5 py-1.5 hover:text-[#c93b26] transition cursor-pointer">
+        登出
+      </button>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="outline-none">
+    <div id="publicViewContainer" class="max-w-md mx-auto px-4 pt-4 pb-24">
+      <div class="text-center mb-6">
+        <div class="w-24 h-24 mx-auto rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] shadow-[4px_4px_0_#18181b] flex items-center justify-center overflow-hidden mb-3">
+          <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true">測</span>
+          <img id="publicAvatarImg" src="" alt="網站識別圖示" class="hidden w-full h-full object-cover">
+        </div>
+        <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]">測試國中領域資源網</h1>
+        <p id="publicHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
+        <p id="publicBioText" class="text-sm font-medium whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
+
+        <div class="mt-5 space-y-2.5">
+          <div class="relative w-full">
+            <label for="searchInput" class="sr-only">搜尋書籤資源</label>
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 text-xs" aria-hidden="true"></i>
+            <input type="search" id="searchInput" oninput="renderPublicBookmarks()" placeholder="快速搜尋..." class="neo-input w-full pl-9 pr-4 py-2 text-sm font-medium">
+          </div>
+          <div id="categoryBar" role="group" aria-label="分類篩選" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar py-1"></div>
+        </div>
+      </div>
+
+      <div id="skeletonList" aria-hidden="true" class="space-y-3.5">
+        <div class="neo-category-block p-4 space-y-3 animate-pulse">
+          <div class="h-12 rounded-full bg-black/10"></div>
+          <div class="h-12 rounded-full bg-black/10"></div>
+          <div class="h-12 rounded-full bg-black/10"></div>
+        </div>
+      </div>
+
+      <div id="emptyState" role="status" class="hidden neo-box p-6 text-center">
+        <p id="emptyStateTitle" class="text-sm font-bold text-[#3f3f46] dark:text-zinc-200"></p>
+      </div>
+
+      <div id="bookmarkList" class="space-y-5"></div>
+      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.7</footer>
+    </div>
+
+    <div id="adminDashboardContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-8 pt-2 pb-24">
+      <h1 class="sr-only">書籤與分類管理後台</h1>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-7 space-y-7">
+          <section aria-labelledby="heading-link-mgmt" class="neo-box p-6 sm:p-7">
+            <div class="flex items-center justify-between mb-5">
+              <h2 id="heading-link-mgmt" class="text-xl font-black tracking-tight">連結管理</h2>
+              <button type="button" onclick="openCategoryModal(this)"
+                class="neo-btn bg-white text-[#18181b] px-3.5 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-folder-plus text-[#c93b26]" aria-hidden="true"></i><span>新增分類</span>
+              </button>
+            </div>
+
+            <form onsubmit="handleQuickAddSubmit(event)" aria-label="快速新增書籤表單" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-6">
+              <div class="sm:col-span-3">
+                <label for="quickAddCategorySelect" class="sr-only">選擇分類</label>
+                <select id="quickAddCategorySelect" onchange="handleQuickCategoryChange()" class="neo-input w-full px-3.5 py-2.5 text-sm font-extrabold">
+                  <option value="常用資源">常用資源</option>
+                </select>
+                <div id="quickAddCustomCatWrap" class="hidden flex items-center gap-1">
+                  <label for="quickAddCustomCatInput" class="sr-only">輸入新分類名稱</label>
+                  <input type="text" id="quickAddCustomCatInput" placeholder="新分類名稱" class="neo-input w-full px-3 py-2.5 text-sm font-bold">
+                  <button type="button" onclick="cancelQuickCustomCategory()" aria-label="返回分類下拉選單"
+                    class="neo-btn bg-white text-[#18181b] px-2.5 py-2.5 rounded-full text-xs shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-list" aria-hidden="true"></i>
+                  </button>
+                </div>
+              </div>
+              <div class="sm:col-span-3">
+                <label for="quickAddTitle" class="sr-only">連結標題</label>
+                <input type="text" id="quickAddTitle" required placeholder="連結標題" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+              </div>
+              <div class="sm:col-span-4">
+                <label for="quickAddUrl" class="sr-only">網站網址</label>
+                <input type="text" id="quickAddUrl" required placeholder="example.com 或網址" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+              </div>
+              <button type="submit" id="quickAddBtn"
+                class="neo-btn sm:col-span-2 neo-primary rounded-full py-2.5 px-3 text-sm font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i><span>新增</span>
+              </button>
+            </form>
+
+            <div id="adminCategoryGroups" class="space-y-5"></div>
+          </section>
+
+          <section aria-labelledby="heading-profile-settings" class="neo-box p-6 sm:p-7">
+            <h2 id="heading-profile-settings" class="text-xl font-black tracking-tight mb-5">個人資料與頁面設定</h2>
+            <form onsubmit="handleSaveProfileSettings(event)" class="space-y-4">
+              <div>
+                <label for="setSiteTitle" class="block text-xs font-extrabold mb-1.5">顯示名稱 (siteTitle)</label>
+                <input type="text" id="setSiteTitle" oninput="syncLivePreviewFromForm()" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="setBadgeText" class="block text-xs font-extrabold mb-1.5">帳號標籤 (badgeText)</label>
+                  <input type="text" id="setBadgeText" oninput="syncLivePreviewFromForm()" placeholder="@admin" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+                </div>
+                <div>
+                  <label for="setAvatarUrl" class="block text-xs font-extrabold mb-1.5">頭像網址 (avatarUrl)</label>
+                  <input type="text" id="setAvatarUrl" oninput="syncLivePreviewFromForm()" placeholder="https://..." class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+                </div>
+              </div>
+              <div>
+                <label for="setBioText" class="block text-xs font-extrabold mb-1.5">簡介 (bioText)</label>
+                <textarea id="setBioText" rows="2" oninput="syncLivePreviewFromForm()" class="neo-textarea w-full px-4 py-2.5 text-sm font-medium resize-y"></textarea>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div role="group" aria-labelledby="label-page-theme">
+                  <span id="label-page-theme" class="block text-xs font-extrabold mb-1.5">頁面主題</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" id="themeBtnLight" onclick="selectPageTheme('light')" aria-pressed="true" class="neo-btn neo-primary px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer">淺色</button>
+                    <button type="button" id="themeBtnDark" onclick="selectPageTheme('dark')" aria-pressed="false" class="neo-btn bg-white text-[#18181b] px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer">深色</button>
+                  </div>
+                  <input type="hidden" id="setBgTheme" value="light">
+                </div>
+                <div>
+                  <label for="setErrorSeconds" class="block text-xs font-extrabold mb-1.5">錯誤倒數(秒)</label>
+                  <input type="number" id="setErrorSeconds" min="1" max="30" class="neo-input w-full px-4 py-1.5 text-sm font-bold">
+                </div>
+                <div>
+                  <label for="setAutoLogout" class="block text-xs font-extrabold mb-1.5">自動登出(分)</label>
+                  <input type="number" id="setAutoLogout" min="1" max="120" class="neo-input w-full px-4 py-1.5 text-sm font-bold">
+                </div>
+              </div>
+              <div>
+                <label for="setPasswordErrorText" class="block text-xs font-extrabold mb-1.5">密碼錯誤提示文字 (passwordErrorText)</label>
+                <input type="text" id="setPasswordErrorText" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+              </div>
+              <div class="pt-2">
+                <button type="submit" id="saveProfileBtn" class="neo-btn neo-primary px-6 py-2.5 rounded-full text-sm font-extrabold cursor-pointer">儲存個人資料</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <aside aria-labelledby="heading-live-preview" class="lg:col-span-5 lg:sticky lg:top-8 flex flex-col items-center">
+          <h2 id="heading-live-preview" class="text-xs font-extrabold tracking-wider mb-3">即時預覽</h2>
+          <div class="phone-frame w-full max-w-[340px] min-h-[580px] max-h-[82vh] overflow-y-auto no-scrollbar px-5 py-8 flex flex-col items-center">
+            <div class="w-20 h-20 rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] flex items-center justify-center overflow-hidden mb-3 shrink-0">
+              <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]" aria-hidden="true">測</span>
+              <img id="previewAvatarImg" src="" alt="預覽頭像" class="hidden w-full h-full object-cover">
+            </div>
+            <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug">測試國中領域資源網</h3>
+            <p id="previewHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
+            <p id="previewBioText" class="text-xs font-medium text-center whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
+            <div id="previewLinksContainer" class="w-full mt-6 space-y-4"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <div id="passwordErrorToast" role="alert" aria-live="assertive" onclick="hidePasswordError()" class="fixed inset-0 z-[10000] hidden items-center justify-center p-4 bg-black/50 backdrop-blur-[2px] cursor-pointer">
+    <div id="passwordErrorCard" class="neo-box px-8 py-7 flex flex-col items-center text-center max-w-xs w-full">
+      <div class="relative w-24 h-24 flex items-center justify-center mb-4" aria-hidden="true">
+        <svg class="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
+          <circle cx="48" cy="48" r="40" fill="#fef2f2" stroke="#fee2e2" stroke-width="6"></circle>
+          <circle id="errorCountdownCircle" cx="48" cy="48" r="40" fill="none" stroke="#c93b26" stroke-width="6" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="0"></circle>
+        </svg>
+        <i class="fa-solid fa-xmark text-[#c93b26] text-4xl absolute"></i>
+      </div>
+      <p id="passwordErrorMsgText" class="text-base font-black text-[#b91c1c] leading-relaxed"></p>
+    </div>
+  </div>
+
+  <div id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6 text-center">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="shareModalTitle" class="text-lg font-black"><i class="fa-solid fa-qrcode text-[#c93b26] mr-2" aria-hidden="true"></i>分享頁面</h2>
+        <button type="button" onclick="closeModalById('shareModal')" aria-label="關閉分享視窗" class="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+      </div>
+      <div class="mt-4 flex flex-col items-center">
+        <div class="p-3 bg-white border-2 border-[#18181b] rounded-2xl mb-4">
+          <img id="shareQrImage" src="" alt="本網頁公開網址的 QR Code 條碼" class="w-44 h-44 object-contain">
+        </div>
+        <div class="w-full flex items-center gap-2">
+          <label for="shareUrlInput" class="sr-only">公開分享網址</label>
+          <input type="text" id="shareUrlInput" readonly class="neo-input flex-1 px-3.5 py-2 text-xs font-bold">
+          <button type="button" onclick="copyShareUrlFromModal()" class="neo-btn neo-primary px-4 py-2 rounded-full text-xs font-extrabold shrink-0 cursor-pointer">複製</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="categoryModal" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="categoryModalTitle" class="text-lg font-black">新增分類</h2>
+        <button type="button" onclick="closeModalById('categoryModal')" aria-label="關閉新增分類視窗" class="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+      </div>
+      <form onsubmit="handleAddCategorySubmit(event)" class="space-y-4 mt-4">
+        <div>
+          <label for="newCategoryInput" class="block text-xs font-extrabold mb-1.5">分類名稱 *</label>
+          <input type="text" id="newCategoryInput" required placeholder="例如：教學資源" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div>
+          <label for="newCategoryPasswordInput" class="block text-xs font-extrabold mb-1.5">分類瀏覽密碼（選填，留空則公開）</label>
+          <input type="text" id="newCategoryPasswordInput" placeholder="1234" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModalById('categoryModal')" class="px-4 py-2 text-xs font-bold cursor-pointer">取消</button>
+          <button type="submit" id="addCatSubmitBtn" class="neo-btn neo-primary px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">建立分類</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="editCategoryModal" role="dialog" aria-modal="true" aria-labelledby="editCategoryModalTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="editCategoryModalTitle" class="text-lg font-black">編輯分類</h2>
+        <button type="button" onclick="closeModalById('editCategoryModal')" aria-label="關閉編輯分類視窗" class="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+      </div>
+      <form onsubmit="handleEditCategorySubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="editCatIndex" value="">
+        <div>
+          <label for="editCatNameInput" class="block text-xs font-extrabold mb-1.5">分類名稱 *</label>
+          <input type="text" id="editCatNameInput" required class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div>
+          <label for="editCatPasswordInput" class="block text-xs font-extrabold mb-1.5">分類瀏覽密碼（留空代表公開）</label>
+          <input type="text" id="editCatPasswordInput" placeholder="1234" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModalById('editCategoryModal')" class="px-4 py-2 text-xs font-bold cursor-pointer">取消</button>
+          <button type="submit" id="saveEditCatBtn" class="neo-btn neo-primary px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">儲存設定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="unlockCategoryModal" role="dialog" aria-modal="true" aria-labelledby="unlockCategoryModalTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="unlockCategoryModalTitle" class="text-lg font-black"><i class="fa-solid fa-lock text-[#c93b26] mr-2" aria-hidden="true"></i>受保護的分類</h2>
+        <button type="button" onclick="closeModalById('unlockCategoryModal')" aria-label="關閉解鎖分類視窗" class="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+      </div>
+      <form onsubmit="handleUnlockCategorySubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="unlockCategoryName" value="">
+        <div>
+          <p id="unlockCategoryTitle" class="text-sm font-black bg-[#d0c3f1]/50 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label for="unlockCategoryPasswordInput" class="block text-xs font-extrabold mb-1.5">請輸入分類瀏覽密碼 *</label>
+          <input type="password" id="unlockCategoryPasswordInput" required placeholder="輸入密碼" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModalById('unlockCategoryModal')" class="px-4 py-2 text-xs font-bold cursor-pointer">取消</button>
+          <button type="submit" id="unlockCatSubmitBtn" class="neo-btn neo-primary px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">解鎖分類</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="unlockModal" role="dialog" aria-modal="true" aria-labelledby="unlockModalTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="unlockModalTitle" class="text-lg font-black"><i class="fa-solid fa-lock text-[#c93b26] mr-2" aria-hidden="true"></i>受保護的書籤</h2>
+        <button type="button" onclick="closeModalById('unlockModal')" aria-label="關閉解鎖書籤視窗" class="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+      </div>
+      <form id="unlockForm" onsubmit="handleUnlockSubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="unlockBookmarkId" value="">
+        <div>
+          <p id="unlockTargetTitle" class="text-sm font-black bg-[#d0c3f1]/50 px-3 py-2 rounded-xl mb-3 text-center"></p>
+          <label for="unlockPasswordInput" class="block text-xs font-extrabold mb-1.5">請輸入存取密碼 *</label>
+          <input type="password" id="unlockPasswordInput" required placeholder="輸入密碼" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModalById('unlockModal')" class="px-4 py-2 text-xs font-bold cursor-pointer">取消</button>
+          <button type="submit" id="unlockSubmitBtn" class="neo-btn neo-primary px-5 py-2 rounded-full text-xs font-extrabold cursor-pointer">解鎖並前往</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-sm w-full p-6">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="loginModalTitle" class="text-lg font-black">登入 Login</h2>
+        <button type="button" onclick="closeModalById('loginModal')" aria-label="關閉登入視窗" class="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+      </div>
+      <form id="loginForm" onsubmit="event.preventDefault(); triggerInvisibleLogin();" class="space-y-4 mt-4">
+        <div>
+          <label for="loginUsername" class="block text-xs font-extrabold mb-1.5">帳號 *</label>
+          <input type="text" id="loginUsername" required placeholder="請輸入帳號" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-xs font-extrabold mb-1.5">密碼 *</label>
+          <input type="password" id="loginPassword" required placeholder="請輸入密碼" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModalById('loginModal')" class="px-4 py-2 text-xs font-bold cursor-pointer">取消</button>
+          <button type="submit" id="loginSubmitBtn" class="neo-btn neo-primary px-6 py-2 rounded-full text-xs font-extrabold cursor-pointer">確認登入</button>
+        </div>
+        <div id="recaptchaMount" aria-hidden="true" tabindex="-1"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="bookmarkModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="neo-box max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b-2 border-[#18181b]/10">
+        <h2 id="modalTitle" class="text-lg font-black">編輯書籤</h2>
+        <button type="button" onclick="closeModalById('bookmarkModal')" aria-label="關閉編輯書籤視窗" class="p-1.5 rounded-full hover:bg-black/5 cursor-pointer"><i class="fa-solid fa-xmark text-xl" aria-hidden="true"></i></button>
+      </div>
+      <form id="bookmarkForm" onsubmit="handleBookmarkSubmit(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="formAction" value="edit">
+        <input type="hidden" id="bookmarkId" value="">
+        <div>
+          <label for="inputTitle" class="block text-xs font-extrabold mb-1.5">顯示標題 *</label>
+          <input type="text" id="inputTitle" required class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div>
+          <label for="inputUrl" class="block text-xs font-extrabold mb-1.5">網站網址 (Domain 或 URL) *</label>
+          <input type="text" id="inputUrl" required placeholder="example.com" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="categorySelect" class="block text-xs font-extrabold mb-1.5">所屬分類</label>
+            <select id="categorySelect" onchange="handleCategorySelectChange()" class="neo-input w-full px-3.5 py-2.5 text-sm font-bold">
+              <option value="常用資源">常用資源</option>
+              <option value="__CUSTOM__">+ 自訂新分類...</option>
+            </select>
+            <div id="customCategoryWrap" class="hidden flex items-center gap-1.5">
+              <label for="inputCategory" class="sr-only">輸入新分類名稱</label>
+              <input type="text" id="inputCategory" placeholder="新分類名稱" class="neo-input w-full px-3.5 py-2.5 text-sm font-bold">
+              <button type="button" onclick="cancelCustomCategory()" aria-label="返回分類下拉選單" class="neo-btn bg-white text-[#18181b] px-3 py-2.5 rounded-full text-xs shrink-0 cursor-pointer">
+                <i class="fa-solid fa-list" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="inputBookmarkPassword" class="block text-xs font-extrabold mb-1.5">存取密碼（選填）</label>
+            <input type="text" id="inputBookmarkPassword" placeholder="留空則公開" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputAuthor" class="block text-xs font-extrabold mb-1.5">建立者</label>
+            <input type="text" id="inputAuthor" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+          </div>
+          <div>
+            <label for="inputDesc" class="block text-xs font-extrabold mb-1.5">備註說明（選填）</label>
+            <input type="text" id="inputDesc" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModalById('bookmarkModal')" class="px-4 py-2 text-xs font-bold cursor-pointer">取消</button>
+          <button type="submit" id="submitBtn" class="neo-btn neo-primary px-6 py-2 rounded-full text-xs font-extrabold cursor-pointer">儲存變更</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "__GAS_API_URL_PLACEHOLDER__";
+    const RECAPTCHA_SITE_KEY = "__RECAPTCHA_SITE_KEY_PLACEHOLDER__";
+    const CACHE_KEY = "shjhs_bm_cache_v1";
+    const SEARCH_PARAMS = new URLSearchParams(window.location.search);
+    const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
+    const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
+    let siteSettings = {}, allBookmarks = [], allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
+    let currentCategory = '全部', authUser = null, draggedBookmarkIndex = null;
+    let collapsedCategories = new Set(), unlockedCategories = new Set();
+    let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null, platformPrompted = false, recaptchaWidgetId = null;
+
+    function sanitizeRecaptchaFrames() {
+      document.querySelectorAll('iframe[title*="reCAPTCHA"], iframe[src*="recaptcha"]').forEach((iframe) => {
+        const r = iframe.getAttribute('role');
+        if (r === 'presentation' || r === 'none') iframe.removeAttribute('role');
+      });
+    }
+
+    const recaptchaObserver = new MutationObserver(() => sanitizeRecaptchaFrames());
+    recaptchaObserver.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['role'] });
+
+    window.onRecaptchaScriptLoad = function() {
+      const mount = document.getElementById('recaptchaMount');
+      if (mount && recaptchaWidgetId === null && typeof grecaptcha !== 'undefined') {
+        recaptchaWidgetId = grecaptcha.render(mount, {
+          sitekey: RECAPTCHA_SITE_KEY,
+          callback: onRecaptchaSuccess,
+          size: 'invisible'
+        });
+      }
+      sanitizeRecaptchaFrames();
+    };
+
+    function ensureRecaptchaLoaded() {
+      if (document.getElementById('google-recaptcha-sdk')) return;
+      const script = document.createElement('script');
+      script.id = 'google-recaptcha-sdk';
+      script.src = 'https://www.google.com/recaptcha/api.js?onload=onRecaptchaScriptLoad&render=explicit';
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+
+    function hideSkeleton() {
+      const sk = document.getElementById('skeletonList');
+      if (sk) sk.classList.add('hidden');
+    }
+
+    function loadFromLocalCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (!cached || !Array.isArray(cached.data)) return false;
+        if (cached.settings && typeof cached.settings === 'object') {
+          siteSettings = cached.settings;
+          applySiteSettings();
+        }
+        allBookmarks = cached.data.map(b => Object.assign({}, b, { hidden: b.hidden === true }));
+        const catMap = new Map();
+        (cached.categories || []).forEach(c => {
+          if (c && c.name) {
+            catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: '' });
+          }
+        });
+        if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
+        allCategories = Array.from(catMap.values());
+        isDataLoaded = true;
+        hideSkeleton();
+        populateCategorySelect();
+        populateQuickCategorySelect();
+        updateAuthUI();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!FORCE_PUBLIC_VIEW) restoreAuthSession();
+      const hasCache = loadFromLocalCache();
+      if (!hasCache) updateAuthUI();
+      fetchBookmarks(false, true);
+      setInterval(checkAuthExpiration, 5000);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const errToast = document.getElementById('passwordErrorToast');
+        if (errToast && !errToast.classList.contains('hidden')) { hidePasswordError(); return; }
+        if (activeModalId) closeModalById(activeModalId);
+      }
+      if (e.key === 'Tab' && activeModalId) {
+        const modal = document.getElementById(activeModalId);
+        if (!modal) return;
+        const focusables = modal.querySelectorAll('button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (focusables.length === 0) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+
+    function getBasePageUrl() {
+      const cleanPath = window.location.pathname.replace(/\/platform\/?$/i, '').replace(/\/+$/, '');
+      return `${window.location.origin}${cleanPath}`;
+    }
+
+    function openModalWithFocus(modalId, triggerEl, focusInputId) {
+      lastTriggerEl = triggerEl || document.activeElement;
+      activeModalId = modalId;
+      const modal = document.getElementById(modalId);
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+      if (focusInputId) setTimeout(() => document.getElementById(focusInputId)?.focus(), 30);
+    }
+
+    function closeModalById(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      if (activeModalId === modalId) activeModalId = null;
+      if (lastTriggerEl && typeof lastTriggerEl.focus === 'function') { lastTriggerEl.focus(); lastTriggerEl = null; }
+    }
+
+    function reloadCurrentPage(e) { if (e) e.preventDefault(); window.location.href = getBasePageUrl(); }
+    function openPublicInNewTab() { window.open(`${getBasePageUrl()}?view=public`, '_blank', 'noopener,noreferrer'); }
+
+    function probeProtocol(url, timeoutMs = 2200) {
+      return new Promise((resolve) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => { controller.abort(); resolve(false); }, timeoutMs);
+        fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal })
+          .then(() => { clearTimeout(timer); resolve(true); })
+          .catch(() => { clearTimeout(timer); resolve(false); });
+      });
+    }
+
+    async function smartResolveUrl(rawInput) {
+      let cleaned = String(rawInput || '').trim();
+      if (!cleaned) return '';
+      if (/^https?:\/\//i.test(cleaned)) return cleaned;
+      cleaned = cleaned.replace(/^\/+/, '');
+      const hostPart = cleaned.split('/')[0].split(':')[0].toLowerCase();
+      const isPrivate = hostPart === 'localhost' || hostPart.endsWith('.local') || /^127\.|^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(hostPart);
+      const p1 = isPrivate ? 'http://' : 'https://', p2 = isPrivate ? 'https://' : 'http://';
+      if (await probeProtocol(p1 + cleaned)) return p1 + cleaned;
+      if (await probeProtocol(p2 + cleaned)) return p2 + cleaned;
+      return p1 + cleaned;
+    }
+
+    function getAutoLogoutMs() { const m = parseInt(siteSettings.autoLogoutMinutes, 10); return (isNaN(m) || m < 1 ? 10 : m) * 60000; }
+    function getErrorSeconds() { const s = parseInt(siteSettings.errorSeconds, 10); return isNaN(s) || s < 1 ? 5 : s; }
+
+    function applyThemeMode(val) {
+      const isDark = ['dark', '深色'].includes(String(val || 'light').trim().toLowerCase());
+      document.body.classList.toggle('theme-dark', isDark);
+      const bL = document.getElementById('themeBtnLight'), bD = document.getElementById('themeBtnDark');
+      if (bL && bD) {
+        bL.setAttribute('aria-pressed', String(!isDark));
+        bD.setAttribute('aria-pressed', String(isDark));
+        bD.className = isDark ? 'neo-btn neo-primary px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer' : 'neo-btn bg-white text-[#18181b] px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer';
+        bL.className = !isDark ? 'neo-btn neo-primary px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer' : 'neo-btn bg-white text-[#18181b] px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer';
+      }
+    }
+
+    function selectPageTheme(mode) { document.getElementById('setBgTheme').value = mode; siteSettings.bgTheme = mode; applyThemeMode(mode); }
+
+    function applySiteSettings() {
+      const title = siteSettings.siteTitle || document.title || '測試國中領域資源網';
+      const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
+      const initialChar = (title || badge || '測').replace(/^@/, '').charAt(0).toUpperCase();
+      document.title = title;
+      applyThemeMode(siteSettings.bgTheme);
+      document.getElementById('brandLogoText').textContent = title;
+      document.getElementById('brandLogoDot').classList.toggle('hidden', !title);
+      document.getElementById('publicSiteTitle').textContent = title;
+      document.getElementById('publicHandleText').textContent = badge;
+      document.getElementById('publicBioText').textContent = bio;
+
+      const pubInit = document.getElementById('publicAvatarInitial'), pubImg = document.getElementById('publicAvatarImg');
+      pubInit.textContent = initialChar;
+      if (avatarUrl && /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(avatarUrl)) {
+        pubImg.src = avatarUrl; pubImg.alt = `${title} 識別圖示`;
+        pubImg.classList.remove('hidden'); pubInit.classList.add('hidden');
+        pubImg.onerror = () => { pubImg.classList.add('hidden'); pubInit.classList.remove('hidden'); };
+      } else { pubImg.classList.add('hidden'); pubInit.classList.remove('hidden'); }
+
+      if (siteSettings.searchPlaceholder) document.getElementById('searchInput').placeholder = siteSettings.searchPlaceholder;
+      document.getElementById('passwordErrorMsgText').textContent = siteSettings.passwordErrorText || '您所輸入的密碼錯誤，請再試一次!';
+      document.getElementById('emptyStateTitle').textContent = siteSettings.emptyText || '目前還沒有書籤資料';
+
+      document.getElementById('setSiteTitle').value = title;
+      document.getElementById('setBadgeText').value = badge;
+      document.getElementById('setAvatarUrl').value = avatarUrl;
+      document.getElementById('setBioText').value = bio;
+      const rawTheme = String(siteSettings.bgTheme || 'light').trim().toLowerCase();
+      document.getElementById('setBgTheme').value = ['dark', '深色'].includes(rawTheme) ? 'dark' : 'light';
+      document.getElementById('setErrorSeconds').value = siteSettings.errorSeconds || '5';
+      document.getElementById('setAutoLogout').value = siteSettings.autoLogoutMinutes || '10';
+      document.getElementById('setPasswordErrorText').value = siteSettings.passwordErrorText || '您所輸入的密碼錯誤，請再試一次!';
+      syncLivePreview();
+    }
+
+    function syncLivePreviewFromForm() {
+      siteSettings.siteTitle = document.getElementById('setSiteTitle').value;
+      siteSettings.badgeText = document.getElementById('setBadgeText').value;
+      siteSettings.avatarUrl = document.getElementById('setAvatarUrl').value;
+      siteSettings.bioText = document.getElementById('setBioText').value;
+      document.getElementById('brandLogoText').textContent = siteSettings.siteTitle || '';
+      document.getElementById('brandLogoDot').classList.toggle('hidden', !siteSettings.siteTitle);
+      syncLivePreview();
+    }
+
+    function syncLivePreview() {
+      const title = siteSettings.siteTitle || document.title || '測試國中領域資源網';
+      const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
+      const initialChar = (title || badge || '測').replace(/^@/, '').charAt(0).toUpperCase();
+      document.getElementById('previewSiteTitle').textContent = title;
+      document.getElementById('previewHandleText').textContent = badge;
+      document.getElementById('previewBioText').textContent = bio;
+
+      const prevInit = document.getElementById('previewAvatarInitial'), prevImg = document.getElementById('previewAvatarImg');
+      prevInit.textContent = initialChar;
+      if (avatarUrl && /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(avatarUrl)) {
+        prevImg.src = avatarUrl; prevImg.classList.remove('hidden'); prevInit.classList.add('hidden');
+      } else { prevImg.classList.add('hidden'); prevInit.classList.remove('hidden'); }
+
+      const linksBox = document.getElementById('previewLinksContainer');
+      const visibleCats = allCategories.filter(c => !c.hidden);
+      const showHeaders = visibleCats.length > 1 || visibleCats.some(c => c.isProtected);
+      const blocks = [];
+
+      visibleCats.forEach(catObj => {
+        const items = allBookmarks.filter(b => (b.category || '常用資源') === catObj.name && !b.hidden);
+        if (!catObj.isProtected && items.length === 0) return;
+        const headerHtml = showHeaders ? `<div class="flex items-center justify-center mb-2.5"><span class="text-[11px] font-extrabold tracking-wider px-3 py-0.5 rounded-full bg-black/5 inline-flex items-center gap-1">${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[9px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(catObj.name)}</span></span></div>` : '';
+        const bodyHtml = items.length > 0
+          ? items.map(item => `<div class="neo-pill-btn w-full py-2.5 px-4 text-center text-sm font-extrabold truncate">${item.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs mr-1.5" aria-hidden="true"></i><span class="sr-only">需密碼：</span>' : ''}${escapeHtml(item.title)}</div>`).join('')
+          : `<div class="text-center text-xs font-bold text-[#52525b] py-2.5">此分類尚無公開連結</div>`;
+        blocks.push(`<div class="neo-category-block p-3.5 space-y-2.5">${headerHtml}<div class="space-y-2.5">${bodyHtml}</div></div>`);
+      });
+
+      linksBox.innerHTML = blocks.length > 0 ? blocks.join('') : `<div class="text-center text-xs font-bold text-[#52525b] py-6">尚無公開連結</div>`;
+    }
+
+    async function handleSaveProfileSettings(e) {
+      e.preventDefault();
+      if (!authUser) return;
+      const nextSettings = Object.assign({}, siteSettings, {
+        siteTitle: document.getElementById('setSiteTitle').value.trim(),
+        badgeText: document.getElementById('setBadgeText').value.trim(),
+        avatarUrl: document.getElementById('setAvatarUrl').value.trim(),
+        bioText: document.getElementById('setBioText').value.trim(),
+        bgTheme: document.getElementById('setBgTheme').value,
+        errorSeconds: String(Math.max(1, parseInt(document.getElementById('setErrorSeconds').value, 10) || 5)),
+        autoLogoutMinutes: String(Math.max(1, parseInt(document.getElementById('setAutoLogout').value, 10) || 10)),
+        passwordErrorText: document.getElementById('setPasswordErrorText').value.trim()
+      });
+      const btn = document.getElementById('saveProfileBtn'), orig = btn.textContent;
+      btn.disabled = true; btn.textContent = '儲存中...';
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveSettings', settings: nextSettings, username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status === 'success') {
+          siteSettings = Object.assign({}, nextSettings, result.settings || {});
+          authUser.expiresAt = Date.now() + getAutoLogoutMs();
+          localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
+          applySiteSettings(); btn.textContent = '已儲存 ✓'; setTimeout(() => { btn.textContent = orig; }, 1500);
+        } else { alert(result.message); btn.textContent = orig; }
+      } catch { alert('儲存設定失敗，請檢查網路狀態。'); btn.textContent = orig; } finally { btn.disabled = false; }
+    }
+
+    function showPasswordError(inputEl = null) {
+      const toast = document.getElementById('passwordErrorToast'), card = document.getElementById('passwordErrorCard'), circle = document.getElementById('errorCountdownCircle');
+      const sec = getErrorSeconds();
+      if (errorToastTimer) clearTimeout(errorToastTimer);
+      circle.classList.remove('animate-countdown-ring'); card.classList.remove('animate-error-pop');
+      circle.style.animationDuration = `${sec}s`; void circle.offsetWidth;
+      circle.classList.add('animate-countdown-ring'); card.classList.add('animate-error-pop');
+      toast.classList.remove('hidden'); toast.classList.add('flex');
+      if (inputEl) inputEl.select();
+      errorToastTimer = setTimeout(hidePasswordError, sec * 1000);
+    }
+
+    function hidePasswordError() {
+      const toast = document.getElementById('passwordErrorToast');
+      if (toast) { toast.classList.add('hidden'); toast.classList.remove('flex'); }
+      if (errorToastTimer) { clearTimeout(errorToastTimer); errorToastTimer = null; }
+    }
+
+    function restoreAuthSession() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem('shjhs_bm_auth') || 'null');
+        if (parsed && parsed.expiresAt && Date.now() < parsed.expiresAt) authUser = parsed;
+        else { localStorage.removeItem('shjhs_bm_auth'); authUser = null; }
+      } catch { localStorage.removeItem('shjhs_bm_auth'); authUser = null; }
+    }
+
+    function checkAuthExpiration() {
+      if (authUser && (!authUser.expiresAt || Date.now() >= authUser.expiresAt)) {
+        const mins = siteSettings.autoLogoutMinutes || '10';
+        authUser = null;
+        localStorage.removeItem('shjhs_bm_auth');
+        unlockedCategories.clear();
+        alert(`登入已超過 ${mins} 分鐘，系統已自動登出。`);
+        window.location.href = getBasePageUrl();
+      }
+    }
+
+    function updateAuthUI() {
+      const isLoggedIn = !!(authUser && authUser.username && authUser.password);
+      const showLoginBtn = !isLoggedIn && IS_PLATFORM_ROUTE && !FORCE_PUBLIC_VIEW;
+      const loginBtn = document.getElementById('loginBtn');
+      loginBtn.classList.toggle('hidden', !showLoginBtn);
+      loginBtn.classList.toggle('inline-flex', showLoginBtn);
+
+      document.getElementById('logoutBtn').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('userBadge').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('userBadge').classList.toggle('inline-flex', isLoggedIn);
+      document.getElementById('openPublicTabBtn').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('openPublicTabBtn').classList.toggle('inline-flex', isLoggedIn);
+      if (isLoggedIn) document.getElementById('userDisplayName').textContent = '@' + (authUser.username || authUser.name);
+
+      document.getElementById('adminDashboardContainer').classList.toggle('hidden', !isLoggedIn);
+      document.getElementById('publicViewContainer').classList.toggle('hidden', isLoggedIn);
+
+      if (isLoggedIn) {
+        renderAdminWorkspace();
+        syncLivePreview();
+      } else {
+        if (isDataLoaded) {
+          renderPublicCategories();
+          renderPublicBookmarks();
+        }
+        if (IS_PLATFORM_ROUTE && !FORCE_PUBLIC_VIEW && !platformPrompted) {
+          platformPrompted = true;
+          openLoginModal();
+        }
+      }
+    }
+
+    function openLoginModal(triggerEl = null) {
+      ensureRecaptchaLoaded();
+      openModalWithFocus('loginModal', triggerEl, 'loginUsername');
+    }
+
+    function triggerInvisibleLogin() {
+      if (!document.getElementById('loginUsername').value.trim() || !document.getElementById('loginPassword').value.trim()) { alert('請先輸入帳號與密碼！'); return; }
+      if (typeof grecaptcha !== 'undefined' && recaptchaWidgetId !== null) {
+        grecaptcha.execute(recaptchaWidgetId);
+      } else {
+        ensureRecaptchaLoaded();
+        alert('安全驗證元件載入中，請稍候 1 秒再按確認登入。');
+      }
+    }
+
+    async function onRecaptchaSuccess(recaptchaToken) {
+      const username = document.getElementById('loginUsername').value.trim(), password = document.getElementById('loginPassword').value.trim();
+      const btn = document.getElementById('loginSubmitBtn'), orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 驗證中...';
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', username, password, recaptchaToken }) });
+        const result = await res.json();
+        if (result.status === 'success') {
+          authUser = { username: result.user.username, password, name: result.user.name, expiresAt: Date.now() + getAutoLogoutMs() };
+          localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
+          document.getElementById('loginPassword').value = '';
+          if (typeof grecaptcha !== 'undefined' && recaptchaWidgetId !== null) grecaptcha.reset(recaptchaWidgetId);
+          if (FORCE_PUBLIC_VIEW) window.history.replaceState({}, '', getBasePageUrl());
+          closeModalById('loginModal'); updateAuthUI(); await fetchBookmarks();
+        } else { if (typeof grecaptcha !== 'undefined' && recaptchaWidgetId !== null) grecaptcha.reset(recaptchaWidgetId); alert(result.message); }
+      } catch { alert('登入連線失敗，請檢查網路狀態。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
+    }
+
+    function logout() {
+      if (confirm('確定要登出管理模式嗎？')) {
+        authUser = null;
+        localStorage.removeItem('shjhs_bm_auth');
+        unlockedCategories.clear();
+        window.location.href = getBasePageUrl();
+      }
+    }
+
+    function openShareModal(triggerEl = null) {
+      const url = getBasePageUrl();
+      document.getElementById('shareUrlInput').value = url;
+      document.getElementById('shareQrImage').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+      openModalWithFocus('shareModal', triggerEl, 'shareUrlInput');
+    }
+
+    function copyShareUrlFromModal() {
+      const url = document.getElementById('shareUrlInput').value;
+      navigator.clipboard?.writeText(url).then(() => alert('已複製公開網址！')).catch(() => { document.getElementById('shareUrlInput').select(); document.execCommand('copy'); alert('已複製公開網址！'); });
+    }
+
+    async function fetchBookmarks(isManual = false, isSilentBackground = false) {
+      if (isFetching) return;
+      if (!API_URL || API_URL.includes('PLACEHOLDER')) {
+        hideSkeleton();
+        isDataLoaded = true;
+        renderPublicBookmarks();
+        return;
+      }
+
+      isFetching = true;
+      const icon = document.getElementById('refreshIcon'), refreshBtn = document.getElementById('refreshBtn');
+      const isLoggedIn = !!(authUser && authUser.username && authUser.password);
+      if (icon && (isManual || !isDataLoaded)) icon.classList.add('fa-spin');
+      if (refreshBtn && isManual) refreshBtn.disabled = true;
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+      try {
+        const res = isLoggedIn
+          ? await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getAdminData', username: authUser.username, password: authUser.password }), signal: controller.signal })
+          : await fetch(API_URL, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        const result = await res.json();
+        if (result.status === 'success') {
+          isDataLoaded = true;
+          hideSkeleton();
+          if (result.settings && typeof result.settings === 'object') { siteSettings = result.settings; applySiteSettings(); }
+          allBookmarks = (result.data || []).map(b => Object.assign({}, b, { hidden: b.hidden === true }));
+          if (!isLoggedIn) {
+            unlockedCategories.clear();
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({
+                settings: result.settings || {},
+                categories: result.categories || [],
+                data: result.data || []
+              }));
+            } catch {}
+          }
+
+          const catMap = new Map();
+          (result.categories || []).forEach(c => {
+            if (typeof c === 'string' && c) catMap.set(c, { name: c, hidden: false, isProtected: false, password: '' });
+            else if (c && c.name) catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+          });
+          if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
+          allBookmarks.forEach(b => { if (b.category && !catMap.has(b.category)) catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' }); });
+
+          allCategories = Array.from(catMap.values());
+          if (currentCategory !== '全部' && !catMap.has(currentCategory)) currentCategory = '全部';
+          populateCategorySelect(); populateQuickCategorySelect(); updateAuthUI();
+          if (isManual && icon) { icon.className = 'fa-solid fa-check text-emerald-700'; setTimeout(() => { icon.className = 'fa-solid fa-rotate-right'; }, 900); }
+        } else {
+          hideSkeleton();
+          if (!isSilentBackground) alert('讀取失敗：' + result.message);
+        }
+      } catch {
+        clearTimeout(timeoutId);
+        hideSkeleton();
+        if (!isDataLoaded) {
+          isDataLoaded = true;
+          renderPublicBookmarks();
+        }
+        if (!isSilentBackground) alert('無法連線至雲端資料庫，請檢查網路狀態。');
+      } finally {
+        isFetching = false;
+        if (icon) icon.classList.remove('fa-spin');
+        if (refreshBtn) refreshBtn.disabled = false;
+      }
+    }
+
+    function populateQuickCategorySelect() {
+      const sel = document.getElementById('quickAddCategorySelect'), wrap = document.getElementById('quickAddCustomCatWrap');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('') + `<option value="__CUSTOM__">+ 自訂新分類...</option>`;
+      sel.value = (prev && prev !== '__CUSTOM__' && allCategories.some(c => c.name === prev)) ? prev : (allCategories[0]?.name || '常用資源');
+      sel.classList.remove('hidden'); wrap?.classList.add('hidden');
+    }
+
+    function handleQuickCategoryChange() {
+      const sel = document.getElementById('quickAddCategorySelect');
+      if (sel.value === '__CUSTOM__') { sel.classList.add('hidden'); document.getElementById('quickAddCustomCatWrap').classList.remove('hidden'); const inp = document.getElementById('quickAddCustomCatInput'); inp.value = ''; inp.focus(); }
+    }
+    function cancelQuickCustomCategory() { populateQuickCategorySelect(); }
+
+    async function handleQuickAddSubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+      const titleInput = document.getElementById('quickAddTitle'), urlInput = document.getElementById('quickAddUrl'), catSel = document.getElementById('quickAddCategorySelect'), customCatInput = document.getElementById('quickAddCustomCatInput');
+      const title = titleInput.value.trim(), rawUrl = urlInput.value.trim();
+      if (!title || !rawUrl) return;
+      const chosenCat = (catSel.value === '__CUSTOM__' ? customCatInput.value.trim() : catSel.value.trim()) || (allCategories[0]?.name || '常用資源');
+      const btn = document.getElementById('quickAddBtn'), orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span class="sr-only">新增中</span>';
+
+      try {
+        const resolvedUrl = await smartResolveUrl(rawUrl);
+        urlInput.value = resolvedUrl;
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'add', url: resolvedUrl, title, category: chosenCat, description: '', author: authUser.name || authUser.username, bookmarkPassword: '', username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status === 'success') {
+          titleInput.value = ''; urlInput.value = '';
+          if (catSel.value === '__CUSTOM__') { customCatInput.value = ''; catSel.value = chosenCat; }
+          await fetchBookmarks();
+          const updatedSel = document.getElementById('quickAddCategorySelect');
+          if (updatedSel && allCategories.some(c => c.name === chosenCat)) updatedSel.value = chosenCat;
+        } else alert(result.message);
+      } catch { alert('新增失敗，請檢查網路狀態。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
+    }
+
+    function renderAdminWorkspace() {
+      const container = document.getElementById('adminCategoryGroups');
+      if (!container) return;
+      container.innerHTML = allCategories.map((catObj, catIndex) => {
+        const itemsInCat = allBookmarks.map((item, idx) => ({ item, idx })).filter(({ item }) => (item.category || '常用資源') === catObj.name);
+        const dropAttr = `ondragover="handleCategoryDragOver(event)" ondragleave="handleCategoryDragLeave(event)" ondrop="handleDropToCategory(event, '${escapeHtml(catObj.name)}')"`;
+        const safeCat = escapeHtml(catObj.name);
+
+        const itemsHtml = itemsInCat.length > 0 ? itemsInCat.map(({ item, idx }) => {
+          const safeTitle = escapeHtml(item.title);
+          const badgeClass = item.hidden ? 'bg-zinc-200 text-[#18181b] border-[#18181b] hover:bg-zinc-300' : 'bg-emerald-100 text-[#18181b] border-[#18181b] hover:bg-emerald-200';
+          return `
+            <div id="row-idx-${idx}" class="bookmark-row rounded-2xl border-[2px] border-[#18181b] bg-white p-3.5 transition ${item.hidden ? 'opacity-75' : ''}" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event, ${idx})">
+              <div class="flex items-center gap-2.5">
+                <div class="flex flex-col items-center gap-1 shrink-0">
+                  <button type="button" onclick="moveBookmarkStep(${idx}, -1)" aria-label="將「${safeTitle}」向上移動" class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#c93b26] hover:text-white text-xs flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                  <button type="button" onclick="moveBookmarkStep(${idx}, 1)" aria-label="將「${safeTitle}」向下移動" class="w-7 h-7 rounded-full border-[1.5px] border-[#18181b] bg-white text-[#18181b] hover:bg-[#c93b26] hover:text-white text-xs flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                </div>
+                <div class="flex-1 min-w-0 space-y-2">
+                  <div class="flex items-center gap-1.5">
+                    <span draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragend="handleDragEnd()" aria-hidden="true" class="cursor-grab active:cursor-grabbing text-zinc-600 hover:text-[#18181b] px-1"><i class="fa-solid fa-grip-vertical"></i></span>
+                    <div class="neo-input w-full px-3.5 py-1.5 text-sm font-extrabold truncate">${safeTitle}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 pl-5">
+                    <div class="neo-input w-full px-3.5 py-1.5 text-xs font-medium text-[#52525b] truncate">${item.isProtected ? '已設定存取密碼' : escapeHtml(item.url)}</div>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end gap-2 shrink-0 pl-1">
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="openBookmarkModal('edit', allBookmarks[${idx}], this)" aria-label="編輯「${safeTitle}」" class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                    <button type="button" onclick="duplicateBookmarkByIdx(${idx})" aria-label="複製「${safeTitle}」" class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#18181b] hover:bg-emerald-100 text-xs flex items-center justify-center cursor-pointer"><i class="fa-regular fa-clone" aria-hidden="true"></i></button>
+                    <button type="button" onclick="deleteBookmarkByIdx(${idx})" aria-label="刪除「${safeTitle}」" class="w-7 h-7 rounded-full bg-white border border-[#18181b] text-[#c93b26] hover:bg-red-100 text-xs flex items-center justify-center cursor-pointer"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    ${item.isProtected ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 border border-[#18181b] text-[#18181b]">需密碼</span>' : ''}
+                    <button type="button" role="switch" aria-checked="${String(!item.hidden)}" onclick="toggleBookmarkVisibility(${idx})" aria-label="切換「${safeTitle}」的公開狀態，目前為${item.hidden ? '已隱藏' : '公開'}" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border transition cursor-pointer ${badgeClass}">${item.hidden ? '已隱藏' : '公開'}</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('') : `<div ${dropAttr} class="category-drop-zone text-center text-xs font-bold text-[#52525b] py-5 rounded-2xl border-2 border-dashed border-[#18181b]/30 bg-white/60">此分類尚無連結，可直接拖曳連結至此</div>`;
+
+        return `
+          <div ${dropAttr} role="region" aria-label="分類區塊：${safeCat}" class="category-drop-zone neo-category-block p-4 sm:p-5 space-y-3.5 transition ${catObj.hidden ? 'opacity-80' : ''}">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#18181b]/15">
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="px-3 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-xs sm:text-sm font-black text-[#18181b] inline-flex items-center gap-1.5 truncate">
+                  ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs shrink-0" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span class="truncate">${safeCat}</span>
+                </h3>
+                <span class="text-[11px] font-bold text-[#52525b] dark:text-zinc-300 shrink-0">${itemsInCat.length} 筆</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="moveCategoryOrder(${catIndex}, -1)" ${catIndex === 0 ? 'disabled' : ''} aria-label="將分類「${safeCat}」向上移動" class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-35 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                <button type="button" onclick="moveCategoryOrder(${catIndex}, 1)" ${catIndex === allCategories.length - 1 ? 'disabled' : ''} aria-label="將分類「${safeCat}」向下移動" class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-35 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                <button type="button" onclick="openEditCategoryModal(${catIndex}, this)" aria-label="編輯分類「${safeCat}」的名稱與密碼" class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+                <button type="button" role="switch" aria-checked="${String(!catObj.hidden)}" onclick="toggleCategoryVisibility(${catIndex})" aria-label="切換分類「${safeCat}」的公開狀態，目前為${catObj.hidden ? '已隱藏' : '公開中'}" class="w-11 h-6 rounded-full border-[1.5px] border-[#18181b] p-0.5 transition cursor-pointer flex items-center ${catObj.hidden ? 'bg-zinc-300 justify-start' : 'bg-[#c93b26] justify-end'}"><span class="w-4 h-4 rounded-full bg-white border border-[#18181b] block" aria-hidden="true"></span></button>
+              </div>
+            </div>
+            <div class="space-y-3">${itemsHtml}</div>
+          </div>`;
+      }).join('');
+    }
+
+    async function toggleBookmarkVisibility(idx) {
+      if (!authUser || !allBookmarks[idx]) return;
+      const item = allBookmarks[idx], nextHidden = !item.hidden;
+      item.hidden = nextHidden; renderAdminWorkspace(); syncLivePreview();
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'toggleBookmarkHidden', id: item.id, hidden: nextHidden, username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status !== 'success') { item.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert(result.message); }
+      } catch { item.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert('更新書籤顯示狀態失敗。'); }
+    }
+
+    async function moveBookmarkStep(idx, dir) {
+      if (!authUser) return;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= allBookmarks.length) return;
+      const moved = allBookmarks[idx], target = allBookmarks[targetIdx];
+      const newCat = target.category || '常用資源', changed = moved.category !== newCat;
+      moved.category = newCat; allBookmarks[idx] = target; allBookmarks[targetIdx] = moved;
+      renderAdminWorkspace(); syncLivePreview();
+      await syncBookmarkOrderToServer(moved.id, changed ? newCat : '');
+    }
+
+    async function duplicateBookmarkByIdx(idx) {
+      if (!authUser || !allBookmarks[idx]) return;
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'duplicate', id: allBookmarks[idx].id, username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status === 'success') await fetchBookmarks(); else alert(result.message);
+      } catch { alert('複製失敗。'); }
+    }
+
+    async function deleteBookmarkByIdx(idx) {
+      if (!authUser || !allBookmarks[idx]) return;
+      const item = allBookmarks[idx];
+      if (!confirm(`確定要刪除「${item.title}」嗎？`)) return;
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', id: item.id, username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status === 'success') await fetchBookmarks(); else alert(result.message);
+      } catch { alert('刪除失敗。'); }
+    }
+
+    function populateCategorySelect(selected = '常用資源') {
+      const sel = document.getElementById('categorySelect'), wrap = document.getElementById('customCategoryWrap'), inp = document.getElementById('inputCategory');
+      if (!sel) return;
+      sel.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('') + `<option value="__CUSTOM__">+ 自訂新分類...</option>`;
+      if (allCategories.some(c => c.name === selected)) { sel.value = selected; sel.classList.remove('hidden'); wrap.classList.add('hidden'); inp.value = selected; }
+      else { sel.value = '__CUSTOM__'; sel.classList.add('hidden'); wrap.classList.remove('hidden'); inp.value = selected; }
+    }
+
+    function handleCategorySelectChange() {
+      const sel = document.getElementById('categorySelect');
+      if (sel.value === '__CUSTOM__') { sel.classList.add('hidden'); document.getElementById('customCategoryWrap').classList.remove('hidden'); const inp = document.getElementById('inputCategory'); inp.value = ''; inp.focus(); }
+      else document.getElementById('inputCategory').value = sel.value;
+    }
+    function cancelCustomCategory() { populateCategorySelect(allCategories[0]?.name || '常用資源'); }
+
+    function renderPublicCategories() {
+      const container = document.getElementById('categoryBar');
+      if (!isDataLoaded || !container) return;
+      const used = new Set(allBookmarks.filter(b => !b.hidden).map(b => (b.category || '常用資源').trim()));
+      const visible = allCategories.filter(c => !c.hidden && (used.has(c.name) || c.isProtected));
+      if (visible.length <= 1) { currentCategory = '全部'; container.innerHTML = ''; return; }
+      if (currentCategory !== '全部' && !visible.some(c => c.name === currentCategory)) currentCategory = '全部';
+
+      let html = `<button type="button" onclick="selectCategory('全部')" aria-pressed="${String(currentCategory === '全部')}" class="px-3.5 py-1 rounded-full text-xs font-extrabold border-[1.5px] whitespace-nowrap transition cursor-pointer ${currentCategory === '全部' ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">全部</button>`;
+      html += visible.map(c => {
+        const active = c.name === currentCategory;
+        return `<button type="button" onclick="selectCategory('${escapeHtml(c.name)}')" aria-pressed="${String(active)}" class="px-3.5 py-1 rounded-full text-xs font-extrabold border-[1.5px] whitespace-nowrap transition cursor-pointer inline-flex items-center ${active ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">${c.isProtected ? '<i class="fa-solid fa-lock text-[10px] mr-1" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(c.name)}</span></button>`;
+      }).join('');
+      container.innerHTML = html;
+    }
+
+    function selectCategory(cat) { currentCategory = cat; if (cat !== '全部') collapsedCategories.delete(cat); renderPublicCategories(); renderPublicBookmarks(); }
+    function toggleCategoryCollapse(cat) { collapsedCategories.has(cat) ? collapsedCategories.delete(cat) : collapsedCategories.add(cat); renderPublicBookmarks(); }
+
+    function renderPublicBookmarks() {
+      const list = document.getElementById('bookmarkList'), emptyState = document.getElementById('emptyState');
+      if (!isDataLoaded || !list) return;
+      const kw = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filtered = allBookmarks.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+        if (item.hidden) return false;
+        const matchCat = currentCategory === '全部' || item.category === currentCategory;
+        const matchKw = !kw || item.title.toLowerCase().includes(kw) || (item.url && item.url.toLowerCase().includes(kw)) || item.description.toLowerCase().includes(kw);
+        return matchCat && matchKw;
+      });
+      const targetCats = currentCategory === '全部' ? allCategories : allCategories.filter(c => c.name === currentCategory);
+      const sections = [];
+
+      targetCats.forEach(catObj => {
+        if (catObj.hidden) return;
+        const isLocked = catObj.isProtected && !unlockedCategories.has(catObj.name);
+        const items = filtered.filter(({ item }) => (item.category || '常用資源') === catObj.name);
+        if (!isLocked && items.length === 0) return;
+        if (isLocked && kw && !catObj.name.toLowerCase().includes(kw)) return;
+
+        const isCollapsed = !kw && collapsedCategories.has(catObj.name);
+        const safeCat = escapeHtml(catObj.name);
+        let bodyHtml = '';
+
+        if (isLocked) {
+          bodyHtml = `<button type="button" onclick="openUnlockCategoryModal('${safeCat}', this)" aria-label="解鎖「${safeCat}」分類，需輸入瀏覽密碼" class="neo-pill-btn w-full py-3.5 px-5 flex items-center justify-center gap-2 text-sm font-extrabold cursor-pointer"><i class="fa-solid fa-lock text-[#c93b26]" aria-hidden="true"></i><span>點擊輸入密碼解鎖此分類</span></button>`;
+        } else {
+          bodyHtml = items.map(({ item, idx }) => {
+            const safeTitle = escapeHtml(item.title);
+            const descHtml = item.description ? `<div class="text-xs text-[#52525b] dark:text-zinc-300 truncate mt-0.5">${escapeHtml(item.description)}</div>` : '';
+            if (item.isProtected) {
+              return `<button type="button" onclick="openUnlockModal(${idx}, this)" aria-label="開啟受密碼保護的書籤：${safeTitle}" class="neo-pill-btn w-full py-3.5 px-5 text-center cursor-pointer block"><div class="text-sm sm:text-[15px] font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-lock text-[#c93b26] text-xs" aria-hidden="true"></i><span>${safeTitle}</span></div>${descHtml}</button>`;
             }
-            let html = fs.readFileSync("index.html", "utf8");
-            html = html.replace("__GAS_API_URL_PLACEHOLDER__", url);
-            html = html.replace("__RECAPTCHA_SITE_KEY_PLACEHOLDER__", siteKey);
-            fs.writeFileSync("index.html", html);
-            fs.writeFileSync("404.html", html);
-          '
+            return `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="${safeTitle}（另開新視窗）" class="neo-pill-btn w-full py-3.5 px-5 text-center block"><div class="text-sm sm:text-[15px] font-extrabold">${safeTitle}</div>${descHtml}</a>`;
+          }).join('');
+        }
 
-      - name: 3. Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: '.'
+        const showHeader = allCategories.filter(c => !c.hidden).length > 1 || isLocked;
+        const headerHtml = showHeader
+          ? `<h2 class="flex items-center justify-center"><button type="button" onclick="toggleCategoryCollapse('${safeCat}')" aria-expanded="${String(!isCollapsed)}" class="text-xs font-extrabold tracking-wider px-4 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-[#18181b] inline-flex items-center gap-1.5 transition cursor-pointer"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-[10px]" aria-hidden="true"></i>${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[10px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${safeCat}</span></button></h2>`
+          : `<h2 class="sr-only">${safeCat}</h2>`;
 
-      - name: 4. Deploy to GitHub Pages
-        uses: actions/deploy-pages@v4
+        sections.push(`<section aria-label="${safeCat}" class="neo-category-block p-4 space-y-3.5">${headerHtml}<div class="space-y-3.5 ${isCollapsed ? 'hidden' : ''}">${bodyHtml}</div></section>`);
+      });
+
+      if (sections.length === 0) { list.innerHTML = ''; emptyState.classList.remove('hidden'); return; }
+      emptyState.classList.add('hidden'); list.innerHTML = sections.join('');
+    }
+
+    async function moveCategoryOrder(idx, dir) {
+      if (!authUser) return;
+      const target = idx + dir;
+      if (target < 0 || target >= allCategories.length) return;
+      [allCategories[idx], allCategories[target]] = [allCategories[target], allCategories[idx]];
+      populateCategorySelect(); populateQuickCategorySelect(); renderAdminWorkspace(); syncLivePreview();
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reorderCategories', orderedCategories: allCategories.map(c => c.name), username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status !== 'success') { alert(result.message); await fetchBookmarks(); }
+      } catch { alert('分類順序同步失敗。'); await fetchBookmarks(); }
+    }
+
+    function openCategoryModal(triggerEl = null) {
+      if (!authUser) { openLoginModal(triggerEl); return; }
+      document.getElementById('newCategoryInput').value = ''; document.getElementById('newCategoryPasswordInput').value = '';
+      openModalWithFocus('categoryModal', triggerEl, 'newCategoryInput');
+    }
+
+    async function handleAddCategorySubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+      const newCat = document.getElementById('newCategoryInput').value.trim(), newCatPass = document.getElementById('newCategoryPasswordInput').value.trim();
+      if (!newCat) return;
+      const btn = document.getElementById('addCatSubmitBtn'); btn.disabled = true; btn.textContent = '建立中...';
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'addCategory', category: newCat, categoryPassword: newCatPass, username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status === 'success') {
+          if (!allCategories.some(c => c.name === newCat)) allCategories.push({ name: newCat, hidden: false, isProtected: newCatPass.length > 0, password: newCatPass });
+          populateCategorySelect(); populateQuickCategorySelect(); renderAdminWorkspace(); syncLivePreview(); closeModalById('categoryModal');
+        } else alert(result.message);
+      } catch { alert('新增分類失敗。'); } finally { btn.disabled = false; btn.textContent = '建立分類'; }
+    }
+
+    function openEditCategoryModal(idx, triggerEl = null) {
+      if (!authUser || !allCategories[idx]) return;
+      document.getElementById('editCatIndex').value = idx;
+      document.getElementById('editCatNameInput').value = allCategories[idx].name;
+      document.getElementById('editCatPasswordInput').value = allCategories[idx].password || '';
+      openModalWithFocus('editCategoryModal', triggerEl, 'editCatNameInput');
+    }
+
+    async function handleEditCategorySubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+      const idx = parseInt(document.getElementById('editCatIndex').value, 10), catObj = allCategories[idx];
+      if (!catObj) return;
+      const oldName = catObj.name, nextName = document.getElementById('editCatNameInput').value.trim(), nextPass = document.getElementById('editCatPasswordInput').value.trim();
+      if (!nextName) return;
+      const btn = document.getElementById('saveEditCatBtn'); btn.disabled = true; btn.textContent = '儲存中...';
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'editCategory', oldCategory: oldName, newCategory: nextName, hidden: catObj.hidden, categoryPassword: nextPass, username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status === 'success') {
+          catObj.name = nextName; catObj.password = nextPass; catObj.isProtected = nextPass.length > 0;
+          if (oldName !== nextName) allBookmarks.forEach(b => { if (b.category === oldName) b.category = nextName; });
+          populateCategorySelect(); populateQuickCategorySelect(); renderAdminWorkspace(); syncLivePreview(); closeModalById('editCategoryModal');
+        } else alert(result.message);
+      } catch { alert('更新分類失敗。'); } finally { btn.disabled = false; btn.textContent = '儲存設定'; }
+    }
+
+    async function toggleCategoryVisibility(idx) {
+      if (!authUser || !allCategories[idx]) return;
+      const catObj = allCategories[idx], nextHidden = !catObj.hidden;
+      catObj.hidden = nextHidden; renderAdminWorkspace(); syncLivePreview();
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'updateCategorySettings', category: catObj.name, hidden: nextHidden, categoryPassword: catObj.password || '', username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status !== 'success') { catObj.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert(result.message); }
+      } catch { catObj.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert('更新分類顯示狀態失敗。'); }
+    }
+
+    function openUnlockCategoryModal(catName, triggerEl = null) {
+      document.getElementById('unlockCategoryName').value = catName; document.getElementById('unlockCategoryTitle').textContent = catName; document.getElementById('unlockCategoryPasswordInput').value = '';
+      openModalWithFocus('unlockCategoryModal', triggerEl, 'unlockCategoryPasswordInput');
+    }
+
+    async function handleUnlockCategorySubmit(e) {
+      e.preventDefault();
+      const catName = document.getElementById('unlockCategoryName').value, inputEl = document.getElementById('unlockCategoryPasswordInput'), btn = document.getElementById('unlockCatSubmitBtn'), orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 驗證中...';
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'unlockCategory', category: catName, password: inputEl.value.trim() }) });
+        const result = await res.json();
+        if (result.status === 'success') { allBookmarks = allBookmarks.filter(b => b.category !== catName).concat(result.data || []); unlockedCategories.add(catName); collapsedCategories.delete(catName); closeModalById('unlockCategoryModal'); renderPublicBookmarks(); }
+        else showPasswordError(inputEl);
+      } catch { alert('驗證連線失敗。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
+    }
+
+    function handleDragStart(e, idx) { draggedBookmarkIndex = idx; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(idx)); document.getElementById(`row-idx-${idx}`)?.classList.add('dragging-card'); }
+    function handleDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom'); e.currentTarget.classList.add(e.clientY < r.top + r.height / 2 ? 'drag-over-top' : 'drag-over-bottom'); }
+    function handleDragLeave(e) { e.currentTarget.classList.remove('drag-over-top', 'drag-over-bottom'); }
+    function handleCategoryDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('drag-over-category'); }
+    function handleCategoryDragLeave(e) { e.currentTarget.classList.remove('drag-over-category'); }
+    function handleDragEnd() { document.querySelectorAll('.bookmark-row').forEach(el => el.classList.remove('dragging-card', 'drag-over-top', 'drag-over-bottom')); document.querySelectorAll('.category-drop-zone').forEach(el => el.classList.remove('drag-over-category')); }
+
+    async function syncBookmarkOrderToServer(movedId, newCategory) {
+      if (!authUser) return;
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reorder', orderedIds: allBookmarks.map(b => b.id), movedId, newCategory, username: authUser.username, password: authUser.password }) });
+        const result = await res.json();
+        if (result.status !== 'success') { alert('排序儲存失敗：' + result.message); await fetchBookmarks(); }
+      } catch { alert('排序同步連線失敗。'); await fetchBookmarks(); }
+    }
+
+    async function handleDrop(e, targetIdx) {
+      e.preventDefault(); e.stopPropagation();
+      const r = e.currentTarget.getBoundingClientRect(), after = e.clientY >= r.top + r.height / 2; handleDragEnd();
+      if (draggedBookmarkIndex === null || draggedBookmarkIndex === targetIdx) return;
+      const targetCat = allBookmarks[targetIdx]?.category || '常用資源', [moved] = allBookmarks.splice(draggedBookmarkIndex, 1), changed = moved.category !== targetCat;
+      moved.category = targetCat;
+      let adj = targetIdx > draggedBookmarkIndex ? targetIdx - 1 : targetIdx; if (after) adj += 1;
+      allBookmarks.splice(adj, 0, moved); draggedBookmarkIndex = null;
+      renderAdminWorkspace(); syncLivePreview(); await syncBookmarkOrderToServer(moved.id, changed ? targetCat : '');
+    }
+
+    async function handleDropToCategory(e, targetCat) {
+      e.preventDefault(); e.stopPropagation(); handleDragEnd();
+      if (draggedBookmarkIndex === null) return;
+      const [moved] = allBookmarks.splice(draggedBookmarkIndex, 1), changed = moved.category !== targetCat;
+      moved.category = targetCat; allBookmarks.push(moved); draggedBookmarkIndex = null;
+      renderAdminWorkspace(); syncLivePreview(); await syncBookmarkOrderToServer(moved.id, changed ? targetCat : '');
+    }
+
+    function openUnlockModal(idx, triggerEl = null) {
+      const item = allBookmarks[idx]; if (!item) return;
+      document.getElementById('unlockBookmarkId').value = item.id; document.getElementById('unlockTargetTitle').textContent = item.title; document.getElementById('unlockPasswordInput').value = '';
+      openModalWithFocus('unlockModal', triggerEl, 'unlockPasswordInput');
+    }
+
+    async function handleUnlockSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('unlockBookmarkId').value, inputEl = document.getElementById('unlockPasswordInput'), btn = document.getElementById('unlockSubmitBtn'), orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 驗證中...';
+      try {
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'unlock', id, password: inputEl.value.trim() }) });
+        const result = await res.json();
+        if (result.status === 'success' && result.url) { closeModalById('unlockModal'); const a = document.createElement('a'); a.href = result.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+        else showPasswordError(inputEl);
+      } catch { alert('驗證連線失敗。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
+    }
+
+    async function openBookmarkModal(mode, item = null, triggerEl = null) {
+      if (!authUser) { openLoginModal(triggerEl); return; }
+      document.getElementById('formAction').value = mode;
+      if (mode === 'edit' && item) {
+        document.getElementById('modalTitle').textContent = '編輯書籤'; document.getElementById('bookmarkId').value = item.id;
+        document.getElementById('inputUrl').value = item.url || ''; document.getElementById('inputTitle').value = item.title;
+        populateCategorySelect(item.category || '常用資源'); document.getElementById('inputDesc').value = item.description; document.getElementById('inputAuthor').value = item.author; document.getElementById('inputBookmarkPassword').value = '';
+        openModalWithFocus('bookmarkModal', triggerEl, 'inputTitle');
+        if (item.isProtected) {
+          try {
+            const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getSecretDetail', id: item.id, username: authUser.username, password: authUser.password }) });
+            const secret = await res.json();
+            if (secret.status === 'success') { document.getElementById('inputUrl').value = secret.url; document.getElementById('inputBookmarkPassword').value = secret.password; }
+          } catch {}
+        }
+      }
+    }
+
+    async function handleBookmarkSubmit(e) {
+      e.preventDefault();
+      if (!authUser) return;
+      const btn = document.getElementById('submitBtn'), orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 偵測與儲存中...';
+      const sel = document.getElementById('categorySelect');
+      const catVal = (sel.value === '__CUSTOM__' ? document.getElementById('inputCategory').value.trim() : sel.value.trim()) || '常用資源';
+      try {
+        const resolvedUrl = await smartResolveUrl(document.getElementById('inputUrl').value.trim());
+        document.getElementById('inputUrl').value = resolvedUrl;
+        const payload = { action: document.getElementById('formAction').value, id: document.getElementById('bookmarkId').value, url: resolvedUrl, title: document.getElementById('inputTitle').value.trim(), category: catVal, description: document.getElementById('inputDesc').value.trim(), author: document.getElementById('inputAuthor').value.trim() || authUser.name, bookmarkPassword: document.getElementById('inputBookmarkPassword').value.trim(), username: authUser.username, password: authUser.password };
+        const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
+        const result = await res.json();
+        if (result.status === 'success') { closeModalById('bookmarkModal'); await fetchBookmarks(); }
+        else { alert(result.message); if (result.message.includes('重新登入')) { authUser = null; localStorage.removeItem('shjhs_bm_auth'); window.location.href = getBasePageUrl(); } }
+      } catch { alert('儲存發生錯誤。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
+    }
+
+    function escapeHtml(str) { return !str ? '' : String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;'); }
+  </script>
+</body>
+</html>
