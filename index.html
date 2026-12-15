@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>測試國中領域資源網</title>
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <link rel="preconnect" href="https://cdn.tailwindcss.com">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -114,7 +118,7 @@
       </div>
 
       <div id="bookmarkList" class="space-y-5"></div>
-      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.4</footer>
+      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.5</footer>
     </div>
 
     <div id="adminDashboardContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-8 pt-2 pb-24">
@@ -432,6 +436,7 @@
   <script>
     const API_URL = "__GAS_API_URL_PLACEHOLDER__";
     const RECAPTCHA_SITE_KEY = "__RECAPTCHA_SITE_KEY_PLACEHOLDER__";
+    const CACHE_KEY = "shjhs_bm_cache_v1";
     const SEARCH_PARAMS = new URLSearchParams(window.location.search);
     const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
     const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
@@ -472,10 +477,50 @@
       document.head.appendChild(script);
     }
 
+    function applyFetchedPayload(result, isLoggedIn) {
+      if (result.settings && typeof result.settings === 'object') {
+        siteSettings = result.settings;
+        applySiteSettings();
+      }
+      allBookmarks = (result.data || []).map(b => Object.assign({}, b, { hidden: b.hidden === true }));
+      if (!isLoggedIn) unlockedCategories.clear();
+
+      const catMap = new Map();
+      (result.categories || []).forEach(c => {
+        if (typeof c === 'string' && c) catMap.set(c, { name: c, hidden: false, isProtected: false, password: '' });
+        else if (c && c.name) catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+      });
+      if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
+      allBookmarks.forEach(b => { if (b.category && !catMap.has(b.category)) catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' }); });
+
+      allCategories = Array.from(catMap.values());
+      if (currentCategory !== '全部' && !catMap.has(currentCategory)) currentCategory = '全部';
+      isDataLoaded = true;
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('loadingState').classList.remove('flex');
+      populateCategorySelect();
+      populateQuickCategorySelect();
+      updateAuthUI();
+    }
+
+    function loadFromLocalCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (!cached || !Array.isArray(cached.data)) return false;
+        applyFetchedPayload(cached, false);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       if (!FORCE_PUBLIC_VIEW) restoreAuthSession();
-      updateAuthUI();
-      fetchBookmarks();
+      const hasCache = loadFromLocalCache();
+      if (!hasCache) updateAuthUI();
+      fetchBookmarks(false, hasCache);
       setInterval(checkAuthExpiration, 5000);
     });
 
@@ -781,40 +826,34 @@
       navigator.clipboard?.writeText(url).then(() => alert('已複製公開網址！')).catch(() => { document.getElementById('shareUrlInput').select(); document.execCommand('copy'); alert('已複製公開網址！'); });
     }
 
-    async function fetchBookmarks(isManual = false) {
+    async function fetchBookmarks(isManual = false, hasBackgroundCache = false) {
       if (isFetching) return;
       isFetching = true;
       const loading = document.getElementById('loadingState'), icon = document.getElementById('refreshIcon'), refreshBtn = document.getElementById('refreshBtn');
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
-      if (!isDataLoaded) { loading.classList.remove('hidden'); loading.classList.add('flex'); }
+      if (!isDataLoaded && !hasBackgroundCache) { loading.classList.remove('hidden'); loading.classList.add('flex'); }
       if (icon) icon.classList.add('fa-spin');
       if (refreshBtn) refreshBtn.disabled = true;
 
       try {
         const res = isLoggedIn
           ? await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getAdminData', username: authUser.username, password: authUser.password }) })
-          : await fetch(`${API_URL}?t=${Date.now()}`);
+          : await fetch(API_URL);
         const result = await res.json();
         if (result.status === 'success') {
-          isDataLoaded = true;
-          if (result.settings && typeof result.settings === 'object') { siteSettings = result.settings; applySiteSettings(); }
-          allBookmarks = (result.data || []).map(b => Object.assign({}, b, { hidden: b.hidden === true }));
-          if (!isLoggedIn) unlockedCategories.clear();
-
-          const catMap = new Map();
-          (result.categories || []).forEach(c => {
-            if (typeof c === 'string' && c) catMap.set(c, { name: c, hidden: false, isProtected: false, password: '' });
-            else if (c && c.name) catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
-          });
-          if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
-          allBookmarks.forEach(b => { if (b.category && !catMap.has(b.category)) catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' }); });
-
-          allCategories = Array.from(catMap.values());
-          if (currentCategory !== '全部' && !catMap.has(currentCategory)) currentCategory = '全部';
-          populateCategorySelect(); populateQuickCategorySelect(); updateAuthUI();
+          if (!isLoggedIn) {
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify({
+                settings: result.settings || {},
+                categories: result.categories || [],
+                data: result.data || []
+              }));
+            } catch {}
+          }
+          applyFetchedPayload(result, isLoggedIn);
           if (isManual && icon) { icon.className = 'fa-solid fa-check text-emerald-700'; setTimeout(() => { icon.className = 'fa-solid fa-rotate-right'; }, 900); }
-        } else alert('讀取失敗：' + result.message);
-      } catch { alert('無法連線至雲端資料庫，請檢查網路狀態。'); }
+        } else if (!hasBackgroundCache) alert('讀取失敗：' + result.message);
+      } catch { if (!hasBackgroundCache) alert('無法連線至雲端資料庫，請檢查網路狀態。'); }
       finally { isFetching = false; loading.classList.add('hidden'); loading.classList.remove('flex'); if (icon) icon.classList.remove('fa-spin'); if (refreshBtn) refreshBtn.disabled = false; }
     }
 
