@@ -6,8 +6,6 @@
   <title>測試國中領域資源網</title>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
-  <link rel="preconnect" href="https://cdn.tailwindcss.com">
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -477,39 +475,32 @@
       document.head.appendChild(script);
     }
 
-    function applyFetchedPayload(result, isLoggedIn) {
-      if (result.settings && typeof result.settings === 'object') {
-        siteSettings = result.settings;
-        applySiteSettings();
-      }
-      allBookmarks = (result.data || []).map(b => Object.assign({}, b, { hidden: b.hidden === true }));
-      if (!isLoggedIn) unlockedCategories.clear();
-
-      const catMap = new Map();
-      (result.categories || []).forEach(c => {
-        if (typeof c === 'string' && c) catMap.set(c, { name: c, hidden: false, isProtected: false, password: '' });
-        else if (c && c.name) catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
-      });
-      if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
-      allBookmarks.forEach(b => { if (b.category && !catMap.has(b.category)) catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' }); });
-
-      allCategories = Array.from(catMap.values());
-      if (currentCategory !== '全部' && !catMap.has(currentCategory)) currentCategory = '全部';
-      isDataLoaded = true;
-      document.getElementById('loadingState').classList.add('hidden');
-      document.getElementById('loadingState').classList.remove('flex');
-      populateCategorySelect();
-      populateQuickCategorySelect();
-      updateAuthUI();
-    }
-
     function loadFromLocalCache() {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
         if (!raw) return false;
         const cached = JSON.parse(raw);
         if (!cached || !Array.isArray(cached.data)) return false;
-        applyFetchedPayload(cached, false);
+        if (cached.settings && typeof cached.settings === 'object') {
+          siteSettings = cached.settings;
+          applySiteSettings();
+        }
+        allBookmarks = cached.data.map(b => Object.assign({}, b, { hidden: b.hidden === true }));
+        const catMap = new Map();
+        (cached.categories || []).forEach(c => {
+          if (c && c.name) {
+            catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: '' });
+          }
+        });
+        if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
+        allCategories = Array.from(catMap.values());
+        isDataLoaded = true;
+        const loading = document.getElementById('loadingState');
+        loading.classList.add('hidden');
+        loading.classList.remove('flex');
+        populateCategorySelect();
+        populateQuickCategorySelect();
+        updateAuthUI();
         return true;
       } catch {
         return false;
@@ -826,14 +817,14 @@
       navigator.clipboard?.writeText(url).then(() => alert('已複製公開網址！')).catch(() => { document.getElementById('shareUrlInput').select(); document.execCommand('copy'); alert('已複製公開網址！'); });
     }
 
-    async function fetchBookmarks(isManual = false, hasBackgroundCache = false) {
+    async function fetchBookmarks(isManual = false, isSilentBackground = false) {
       if (isFetching) return;
       isFetching = true;
       const loading = document.getElementById('loadingState'), icon = document.getElementById('refreshIcon'), refreshBtn = document.getElementById('refreshBtn');
       const isLoggedIn = !!(authUser && authUser.username && authUser.password);
-      if (!isDataLoaded && !hasBackgroundCache) { loading.classList.remove('hidden'); loading.classList.add('flex'); }
-      if (icon) icon.classList.add('fa-spin');
-      if (refreshBtn) refreshBtn.disabled = true;
+      if (!isDataLoaded && !isSilentBackground) { loading.classList.remove('hidden'); loading.classList.add('flex'); }
+      if (icon && (isManual || !isSilentBackground)) icon.classList.add('fa-spin');
+      if (refreshBtn && isManual) refreshBtn.disabled = true;
 
       try {
         const res = isLoggedIn
@@ -841,7 +832,11 @@
           : await fetch(API_URL);
         const result = await res.json();
         if (result.status === 'success') {
+          isDataLoaded = true;
+          if (result.settings && typeof result.settings === 'object') { siteSettings = result.settings; applySiteSettings(); }
+          allBookmarks = (result.data || []).map(b => Object.assign({}, b, { hidden: b.hidden === true }));
           if (!isLoggedIn) {
+            unlockedCategories.clear();
             try {
               localStorage.setItem(CACHE_KEY, JSON.stringify({
                 settings: result.settings || {},
@@ -850,10 +845,21 @@
               }));
             } catch {}
           }
-          applyFetchedPayload(result, isLoggedIn);
+
+          const catMap = new Map();
+          (result.categories || []).forEach(c => {
+            if (typeof c === 'string' && c) catMap.set(c, { name: c, hidden: false, isProtected: false, password: '' });
+            else if (c && c.name) catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+          });
+          if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
+          allBookmarks.forEach(b => { if (b.category && !catMap.has(b.category)) catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' }); });
+
+          allCategories = Array.from(catMap.values());
+          if (currentCategory !== '全部' && !catMap.has(currentCategory)) currentCategory = '全部';
+          populateCategorySelect(); populateQuickCategorySelect(); updateAuthUI();
           if (isManual && icon) { icon.className = 'fa-solid fa-check text-emerald-700'; setTimeout(() => { icon.className = 'fa-solid fa-rotate-right'; }, 900); }
-        } else if (!hasBackgroundCache) alert('讀取失敗：' + result.message);
-      } catch { if (!hasBackgroundCache) alert('無法連線至雲端資料庫，請檢查網路狀態。'); }
+        } else if (!isSilentBackground) { alert('讀取失敗：' + result.message); }
+      } catch { if (!isSilentBackground) alert('無法連線至雲端資料庫，請檢查網路狀態。'); }
       finally { isFetching = false; loading.classList.add('hidden'); loading.classList.remove('flex'); if (icon) icon.classList.remove('fa-spin'); if (refreshBtn) refreshBtn.disabled = false; }
     }
 
