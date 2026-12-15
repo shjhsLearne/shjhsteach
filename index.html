@@ -168,7 +168,7 @@
 </head>
 <body class="min-h-screen selection:bg-[#f96953]/20">
 
-  <nav class="sticky top-0 z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
+  <nav class="relative z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
     <a href="" onclick="reloadCurrentPage(event)" title="重新載入頁面"
       class="text-lg sm:text-2xl font-black tracking-tight flex items-center select-none min-w-0 truncate cursor-pointer hover:opacity-80 transition">
       <span id="brandLogoText" class="truncate"></span><span id="brandLogoDot" class="hidden text-[#f96953]">.</span>
@@ -241,7 +241,7 @@
     <div id="bookmarkList" class="space-y-5"></div>
 
     <div class="text-center mt-12 text-[11px] font-bold opacity-40">
-      v4.4
+      v4.5
     </div>
   </main>
 
@@ -367,10 +367,10 @@
 
       </div>
 
-      <div class="lg:col-span-5 lg:sticky lg:top-24 flex flex-col items-center">
+      <div class="lg:col-span-5 lg:sticky lg:top-8 flex flex-col items-center">
         <div class="text-xs font-extrabold tracking-wider mb-3 opacity-80">即時預覽</div>
 
-        <div class="phone-frame w-full max-w-[340px] min-h-[580px] max-h-[80vh] overflow-y-auto no-scrollbar px-5 py-8 flex flex-col items-center">
+        <div class="phone-frame w-full max-w-[340px] min-h-[580px] max-h-[82vh] overflow-y-auto no-scrollbar px-5 py-8 flex flex-col items-center">
           <div class="w-20 h-20 rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] flex items-center justify-center overflow-hidden mb-3 shrink-0">
             <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]"></span>
             <img id="previewAvatarImg" src="" alt="" class="hidden w-full h-full object-cover">
