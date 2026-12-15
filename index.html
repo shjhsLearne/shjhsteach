@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title></title>
+  <title>三峽國中科技領域資源網</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
@@ -49,7 +49,7 @@
   <header class="relative z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
     <a href="" onclick="reloadCurrentPage(event)" aria-label="重新載入首頁"
       class="text-lg sm:text-2xl font-black tracking-tight flex items-center min-w-0 truncate cursor-pointer hover:opacity-85 transition">
-      <span id="brandLogoText" class="truncate"></span><span id="brandLogoDot" class="hidden text-[#c93b26]" aria-hidden="true">.</span>
+      <span id="brandLogoText" class="truncate">三峽國中科技領域資源網</span><span id="brandLogoDot" class="text-[#c93b26]" aria-hidden="true">.</span>
     </a>
 
     <nav aria-label="主要功能導覽" class="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -93,10 +93,10 @@
     <div id="publicViewContainer" class="hidden max-w-md mx-auto px-4 pt-4 pb-24">
       <div class="text-center mb-6">
         <div class="w-24 h-24 mx-auto rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] shadow-[4px_4px_0_#18181b] flex items-center justify-center overflow-hidden mb-3">
-          <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true"></span>
+          <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true">三</span>
           <img id="publicAvatarImg" src="" alt="網站識別圖示" class="hidden w-full h-full object-cover">
         </div>
-        <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]"></h1>
+        <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]">三峽國中科技領域資源網</h1>
         <p id="publicHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
         <p id="publicBioText" class="text-sm font-medium whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
 
@@ -115,11 +115,10 @@
       </div>
 
       <div id="bookmarkList" class="space-y-5"></div>
-      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.0 • 無障礙 A 等級</footer>
+      <footer class="text-center mt-12 text-[11px] font-bold text-[#52525b] dark:text-zinc-400">v5.1 • 無障礙 A 等級</footer>
     </div>
 
     <div id="adminDashboardContainer" class="hidden max-w-6xl mx-auto px-4 sm:px-8 pt-2 pb-24">
-      <h1 class="sr-only">書籤與分類管理後台</h1>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div class="lg:col-span-7 space-y-7">
           <section aria-labelledby="heading-link-mgmt" class="neo-box p-6 sm:p-7">
@@ -217,10 +216,10 @@
           <h2 id="heading-live-preview" class="text-xs font-extrabold tracking-wider mb-3">即時預覽</h2>
           <div class="phone-frame w-full max-w-[340px] min-h-[580px] max-h-[82vh] overflow-y-auto no-scrollbar px-5 py-8 flex flex-col items-center">
             <div class="w-20 h-20 rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] flex items-center justify-center overflow-hidden mb-3 shrink-0">
-              <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]" aria-hidden="true"></span>
+              <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]" aria-hidden="true">三</span>
               <img id="previewAvatarImg" src="" alt="預覽頭像" class="hidden w-full h-full object-cover">
             </div>
-            <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug"></h3>
+            <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug">三峽國中科技領域資源網</h3>
             <p id="previewHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
             <p id="previewBioText" class="text-xs font-medium text-center whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
             <div id="previewLinksContainer" class="w-full mt-6 space-y-4"></div>
@@ -521,9 +520,10 @@
     function selectPageTheme(mode) { document.getElementById('setBgTheme').value = mode; siteSettings.bgTheme = mode; applyThemeMode(mode); }
 
     function applySiteSettings() {
-      const title = siteSettings.siteTitle || '', badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
+      const title = siteSettings.siteTitle || document.title || '三峽國中科技領域資源網';
+      const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
       const initialChar = (title || badge || 'S').replace(/^@/, '').charAt(0).toUpperCase();
-      if (title) document.title = title;
+      document.title = title;
       applyThemeMode(siteSettings.bgTheme);
       document.getElementById('brandLogoText').textContent = title;
       document.getElementById('brandLogoDot').classList.toggle('hidden', !title);
@@ -534,7 +534,7 @@
       const pubInit = document.getElementById('publicAvatarInitial'), pubImg = document.getElementById('publicAvatarImg');
       pubInit.textContent = initialChar;
       if (avatarUrl && /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(avatarUrl)) {
-        pubImg.src = avatarUrl; pubImg.alt = title ? `${title} 識別圖示` : '網站識別圖示';
+        pubImg.src = avatarUrl; pubImg.alt = `${title} 識別圖示`;
         pubImg.classList.remove('hidden'); pubInit.classList.add('hidden');
         pubImg.onerror = () => { pubImg.classList.add('hidden'); pubInit.classList.remove('hidden'); };
       } else { pubImg.classList.add('hidden'); pubInit.classList.remove('hidden'); }
@@ -566,7 +566,8 @@
     }
 
     function syncLivePreview() {
-      const title = siteSettings.siteTitle || '', badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
+      const title = siteSettings.siteTitle || document.title || '三峽國中科技領域資源網';
+      const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
       const initialChar = (title || badge || 'S').replace(/^@/, '').charAt(0).toUpperCase();
       document.getElementById('previewSiteTitle').textContent = title;
       document.getElementById('previewHandleText').textContent = badge;
