@@ -28,7 +28,7 @@ jobs:
           cp -r tmp_extract/*/* site/
           rm -rf repo.zip tmp_extract
 
-      - name: 2. Inject Secrets into src/app.js & Generate 404.html
+      - name: 2. Inject Secrets, Fetch Static Cache & Generate 404.html
         env:
           API_URL: ${{ secrets.GAS_API_URL }}
           SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
@@ -47,6 +47,7 @@ jobs:
             fs.writeFileSync("site/src/app.js", js);
             fs.copyFileSync("site/index.html", "site/404.html");
           '
+          curl -fsSL "${{ secrets.GAS_API_URL }}" -o site/data.json || echo '{"status":"error"}' > site/data.json
 
       - name: 3. Upload artifact
         uses: actions/upload-pages-artifact@v3
