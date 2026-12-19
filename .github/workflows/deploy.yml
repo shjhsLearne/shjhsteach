@@ -14,11 +14,19 @@ jobs:
       id-token: write
 
     steps:
-      - name: 1. Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
+      - name: 1. Download repository (main branch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site
+          curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/zipball/main" \
+            -o repo.zip
+          unzip -q repo.zip -d tmp_extract
+          cp -r tmp_extract/*/* site/
+          rm -rf repo.zip tmp_extract
 
       - name: 2. Inject Secrets into src/app.js & Generate 404.html
         env:
@@ -33,17 +41,17 @@ jobs:
               console.error("Missing GAS_API_URL or RECAPTCHA_SITE_KEY in Secrets.");
               process.exit(1);
             }
-            let js = fs.readFileSync("src/app.js", "utf8");
+            let js = fs.readFileSync("site/src/app.js", "utf8");
             js = js.replace("__GAS_API_URL_PLACEHOLDER__", url);
             js = js.replace("__RECAPTCHA_SITE_KEY_PLACEHOLDER__", siteKey);
-            fs.writeFileSync("src/app.js", js);
-            fs.copyFileSync("index.html", "404.html");
+            fs.writeFileSync("site/src/app.js", js);
+            fs.copyFileSync("site/index.html", "site/404.html");
           '
 
       - name: 3. Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: 'site'
 
       - name: 4. Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
