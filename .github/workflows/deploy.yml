@@ -14,16 +14,10 @@ jobs:
       id-token: write
 
     steps:
-      - name: 1. Fetch index.html
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl -H "Authorization: Bearer $GH_TOKEN" \
-               -H "Accept: application/vnd.github.v3.raw" \
-               -L "https://api.github.com/repos/${{ github.repository }}/contents/index.html?ref=main" \
-               -o index.html
+      - name: 1. Checkout repository
+        uses: actions/checkout@v4
 
-      - name: 2. Inject Secrets & Generate 404.html
+      - name: 2. Inject Secrets into src/app.js & Generate 404.html
         env:
           API_URL: ${{ secrets.GAS_API_URL }}
           SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
@@ -36,11 +30,11 @@ jobs:
               console.error("Missing GAS_API_URL or RECAPTCHA_SITE_KEY in Secrets.");
               process.exit(1);
             }
-            let html = fs.readFileSync("index.html", "utf8");
-            html = html.replace("__GAS_API_URL_PLACEHOLDER__", url);
-            html = html.replace("__RECAPTCHA_SITE_KEY_PLACEHOLDER__", siteKey);
-            fs.writeFileSync("index.html", html);
-            fs.writeFileSync("404.html", html);
+            let js = fs.readFileSync("src/app.js", "utf8");
+            js = js.replace("__GAS_API_URL_PLACEHOLDER__", url);
+            js = js.replace("__RECAPTCHA_SITE_KEY_PLACEHOLDER__", siteKey);
+            fs.writeFileSync("src/app.js", js);
+            fs.copyFileSync("index.html", "404.html");
           '
 
       - name: 3. Upload artifact
