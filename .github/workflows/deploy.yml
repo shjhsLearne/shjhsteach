@@ -16,6 +16,9 @@ jobs:
     steps:
       - name: 1. Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: 2. Inject Secrets into src/app.js & Generate 404.html
         env:
