@@ -1,7 +1,7 @@
 const API_URL = "__GAS_API_URL_PLACEHOLDER__";
 const RECAPTCHA_SITE_KEY = "__RECAPTCHA_SITE_KEY_PLACEHOLDER__";
 const CACHE_KEY = "shjhs_bm_cache_v1";
-const POLL_INTERVAL_MS = 15000; // 靜默自動更新間隔（毫秒），15000 = 15 秒
+const POLL_INTERVAL_MS = 5000; // 靜默自動更新間隔（毫秒），15000 = 15 秒
 const SEARCH_PARAMS = new URLSearchParams(window.location.search);
 const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
 const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
