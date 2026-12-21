@@ -1,6 +1,7 @@
 const API_URL = "__GAS_API_URL_PLACEHOLDER__";
 const RECAPTCHA_SITE_KEY = "__RECAPTCHA_SITE_KEY_PLACEHOLDER__";
 const CACHE_KEY = "shjhs_bm_cache_v1";
+const POLL_INTERVAL_MS = 15000; // 靜默自動更新間隔（毫秒），15000 = 15 秒
 const SEARCH_PARAMS = new URLSearchParams(window.location.search);
 const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
 const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
@@ -8,6 +9,7 @@ let siteSettings = {}, allBookmarks = [], allCategories = [];
 let currentCategory = '全部', authUser = null, draggedBookmarkIndex = null;
 let collapsedCategories = new Set(), unlockedCategories = new Set();
 let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null, platformPrompted = false, recaptchaWidgetId = null;
+let lastDataSignature = '';
 
 function sanitizeRecaptchaFrames() {
   document.querySelectorAll('iframe[title*="reCAPTCHA"], iframe[src*="recaptcha"]').forEach((iframe) => {
@@ -50,10 +52,19 @@ function clearLocalCache() {
   try {
     localStorage.removeItem(CACHE_KEY);
   } catch {}
+  lastDataSignature = '';
 }
 
 function getDefaultCategoryName() {
   return allCategories[0]?.name || '';
+}
+
+function buildDataSignature(settings, categories, data) {
+  return JSON.stringify({
+    settings: settings || {},
+    categories: categories || [],
+    data: data || []
+  });
 }
 
 function applyCachedPayload(cached) {
@@ -78,6 +89,7 @@ function applyCachedPayload(cached) {
     }
   });
   allCategories = Array.from(catMap.values());
+  lastDataSignature = buildDataSignature(cached.settings, cached.categories, cached.data);
   isDataLoaded = true;
   hideSkeleton();
   populateCategorySelect();
@@ -117,6 +129,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   fetchBookmarks(false, true);
   setInterval(checkAuthExpiration, 5000);
+
+  // 智慧靜默輪詢：僅在公開頁面、分頁可見、無彈窗且無請求進行中時更新
+  setInterval(() => {
+    const isLoggedIn = !!(authUser && authUser.username && authUser.password);
+    if (isLoggedIn) return;
+    if (document.hidden) return;
+    if (activeModalId) return;
+    if (isFetching) return;
+    fetchBookmarks(false, true);
+  }, POLL_INTERVAL_MS);
 });
 
 document.addEventListener('keydown', (e) => {
@@ -454,6 +476,12 @@ async function fetchBookmarks(isManual = false, isSilentBackground = false) {
     clearTimeout(timeoutId);
     const result = await res.json();
     if (result.status === 'success') {
+      const nextSignature = buildDataSignature(result.settings, result.categories, result.data);
+      if (isSilentBackground && isDataLoaded && nextSignature === lastDataSignature) {
+        return; // 資料無變動，不重繪 DOM，避免畫面閃爍
+      }
+      lastDataSignature = nextSignature;
+
       isDataLoaded = true;
       hideSkeleton();
       if (result.settings && typeof result.settings === 'object') { siteSettings = result.settings; applySiteSettings(); }
