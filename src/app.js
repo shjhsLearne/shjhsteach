@@ -46,6 +46,12 @@ function hideSkeleton() {
   if (sk) sk.classList.add('hidden');
 }
 
+function clearLocalCache() {
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {}
+}
+
 function getDefaultCategoryName() {
   return allCategories[0]?.name || '';
 }
@@ -290,6 +296,7 @@ async function handleSaveProfileSettings(e) {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'saveSettings', settings: nextSettings, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
     if (result.status === 'success') {
+      clearLocalCache();
       siteSettings = Object.assign({}, nextSettings, result.settings || {});
       authUser.expiresAt = Date.now() + getAutoLogoutMs();
       localStorage.setItem('shjhs_bm_auth', JSON.stringify(authUser));
@@ -440,9 +447,10 @@ async function fetchBookmarks(isManual = false, isSilentBackground = false) {
   const timeoutId = setTimeout(() => controller.abort(), 12000);
 
   try {
+    const publicFetchUrl = API_URL + (API_URL.includes('?') ? '&' : '?') + 't=' + Date.now();
     const res = isLoggedIn
       ? await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getAdminData', username: authUser.username, password: authUser.password }), signal: controller.signal })
-      : await fetch(API_URL, { signal: controller.signal });
+      : await fetch(publicFetchUrl, { cache: 'no-store', signal: controller.signal });
     clearTimeout(timeoutId);
     const result = await res.json();
     if (result.status === 'success') {
@@ -537,6 +545,7 @@ async function handleQuickAddSubmit(e) {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'add', url: resolvedUrl, title, category: chosenCat, description: '', author: authUser.name || authUser.username, bookmarkPassword: '', username: authUser.username, password: authUser.password }) });
     const result = await res.json();
     if (result.status === 'success') {
+      clearLocalCache();
       titleInput.value = ''; urlInput.value = '';
       if (catSel.value === '__CUSTOM__') { customCatInput.value = ''; catSel.value = chosenCat; }
       await fetchBookmarks();
@@ -620,7 +629,8 @@ async function toggleBookmarkVisibility(idx) {
   try {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'toggleBookmarkHidden', id: item.id, hidden: nextHidden, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
-    if (result.status !== 'success') { item.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert(result.message); }
+    if (result.status === 'success') clearLocalCache();
+    else { item.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert(result.message); }
   } catch { item.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert('更新書籤顯示狀態失敗。'); }
 }
 
@@ -640,7 +650,7 @@ async function duplicateBookmarkByIdx(idx) {
   try {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'duplicate', id: allBookmarks[idx].id, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
-    if (result.status === 'success') await fetchBookmarks(); else alert(result.message);
+    if (result.status === 'success') { clearLocalCache(); await fetchBookmarks(); } else alert(result.message);
   } catch { alert('複製失敗。'); }
 }
 
@@ -651,7 +661,7 @@ async function deleteBookmarkByIdx(idx) {
   try {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'delete', id: item.id, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
-    if (result.status === 'success') await fetchBookmarks(); else alert(result.message);
+    if (result.status === 'success') { clearLocalCache(); await fetchBookmarks(); } else alert(result.message);
   } catch { alert('刪除失敗。'); }
 }
 
@@ -751,7 +761,8 @@ async function moveCategoryOrder(idx, dir) {
   try {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reorderCategories', orderedCategories: allCategories.map(c => c.name), username: authUser.username, password: authUser.password }) });
     const result = await res.json();
-    if (result.status !== 'success') { alert(result.message); await fetchBookmarks(); }
+    if (result.status === 'success') clearLocalCache();
+    else { alert(result.message); await fetchBookmarks(); }
   } catch { alert('分類順序同步失敗。'); await fetchBookmarks(); }
 }
 
@@ -771,6 +782,7 @@ async function handleAddCategorySubmit(e) {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'addCategory', category: newCat, categoryPassword: newCatPass, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
     if (result.status === 'success') {
+      clearLocalCache();
       if (!allCategories.some(c => c.name === newCat)) allCategories.push({ name: newCat, hidden: false, isProtected: newCatPass.length > 0, password: newCatPass });
       populateCategorySelect(); populateQuickCategorySelect(); renderAdminWorkspace(); syncLivePreview(); closeModalById('categoryModal');
     } else alert(result.message);
@@ -797,6 +809,7 @@ async function handleEditCategorySubmit(e) {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'editCategory', oldCategory: oldName, newCategory: nextName, hidden: catObj.hidden, categoryPassword: nextPass, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
     if (result.status === 'success') {
+      clearLocalCache();
       catObj.name = nextName; catObj.password = nextPass; catObj.isProtected = nextPass.length > 0;
       if (oldName !== nextName) allBookmarks.forEach(b => { if (b.category === oldName) b.category = nextName; });
       populateCategorySelect(); populateQuickCategorySelect(); renderAdminWorkspace(); syncLivePreview(); closeModalById('editCategoryModal');
@@ -811,7 +824,8 @@ async function toggleCategoryVisibility(idx) {
   try {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'updateCategorySettings', category: catObj.name, hidden: nextHidden, categoryPassword: catObj.password || '', username: authUser.username, password: authUser.password }) });
     const result = await res.json();
-    if (result.status !== 'success') { catObj.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert(result.message); }
+    if (result.status === 'success') clearLocalCache();
+    else { catObj.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert(result.message); }
   } catch { catObj.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert('更新分類顯示狀態失敗。'); }
 }
 
@@ -844,7 +858,8 @@ async function syncBookmarkOrderToServer(movedId, newCategory) {
   try {
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'reorder', orderedIds: allBookmarks.map(b => b.id), movedId, newCategory, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
-    if (result.status !== 'success') { alert('排序儲存失敗：' + result.message); await fetchBookmarks(); }
+    if (result.status === 'success') clearLocalCache();
+    else { alert('排序儲存失敗：' + result.message); await fetchBookmarks(); }
   } catch { alert('排序同步連線失敗。'); await fetchBookmarks(); }
 }
 
@@ -917,7 +932,7 @@ async function handleBookmarkSubmit(e) {
     const payload = { action: document.getElementById('formAction').value, id: document.getElementById('bookmarkId').value, url: resolvedUrl, title: document.getElementById('inputTitle').value.trim(), category: catVal, description: document.getElementById('inputDesc').value.trim(), author: document.getElementById('inputAuthor').value.trim() || authUser.name, bookmarkPassword: document.getElementById('inputBookmarkPassword').value.trim(), username: authUser.username, password: authUser.password };
     const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
     const result = await res.json();
-    if (result.status === 'success') { closeModalById('bookmarkModal'); await fetchBookmarks(); }
+    if (result.status === 'success') { clearLocalCache(); closeModalById('bookmarkModal'); await fetchBookmarks(); }
     else { alert(result.message); if (result.message.includes('重新登入')) { authUser = null; localStorage.removeItem('shjhs_bm_auth'); window.location.href = getBasePageUrl(); } }
   } catch { alert('儲存發生錯誤。'); } finally { btn.disabled = false; btn.innerHTML = orig; }
 }
