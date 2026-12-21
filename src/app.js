@@ -4,7 +4,7 @@ const CACHE_KEY = "shjhs_bm_cache_v1";
 const SEARCH_PARAMS = new URLSearchParams(window.location.search);
 const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
 const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
-let siteSettings = {}, allBookmarks = [], allCategories = [{ name: '常用資源', hidden: false, isProtected: false, password: '' }];
+let siteSettings = {}, allBookmarks = [], allCategories = [];
 let currentCategory = '全部', authUser = null, draggedBookmarkIndex = null;
 let collapsedCategories = new Set(), unlockedCategories = new Set();
 let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null, platformPrompted = false, recaptchaWidgetId = null;
@@ -46,40 +46,69 @@ function hideSkeleton() {
   if (sk) sk.classList.add('hidden');
 }
 
+function getDefaultCategoryName() {
+  return allCategories[0]?.name || '';
+}
+
+function applyCachedPayload(cached) {
+  if (!cached || !Array.isArray(cached.data)) return false;
+  if (cached.settings && typeof cached.settings === 'object') {
+    siteSettings = cached.settings;
+    applySiteSettings();
+  }
+  allBookmarks = cached.data.map(b => Object.assign({}, b, { hidden: b.hidden === true }));
+  const catMap = new Map();
+  (cached.categories || []).forEach(c => {
+    if (typeof c === 'string' && c.trim()) {
+      const name = c.trim();
+      catMap.set(name, { name, hidden: false, isProtected: false, password: '' });
+    } else if (c && c.name) {
+      catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+    }
+  });
+  allBookmarks.forEach(b => {
+    if (b.category && !catMap.has(b.category)) {
+      catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' });
+    }
+  });
+  allCategories = Array.from(catMap.values());
+  isDataLoaded = true;
+  hideSkeleton();
+  populateCategorySelect();
+  populateQuickCategorySelect();
+  updateAuthUI();
+  return true;
+}
+
 function loadFromLocalCache() {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return false;
-    const cached = JSON.parse(raw);
-    if (!cached || !Array.isArray(cached.data)) return false;
-    if (cached.settings && typeof cached.settings === 'object') {
-      siteSettings = cached.settings;
-      applySiteSettings();
-    }
-    allBookmarks = cached.data.map(b => Object.assign({}, b, { hidden: b.hidden === true }));
-    const catMap = new Map();
-    (cached.categories || []).forEach(c => {
-      if (c && c.name) {
-        catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: '' });
-      }
-    });
-    if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
-    allCategories = Array.from(catMap.values());
-    isDataLoaded = true;
-    hideSkeleton();
-    populateCategorySelect();
-    populateQuickCategorySelect();
-    updateAuthUI();
-    return true;
+    return applyCachedPayload(JSON.parse(raw));
   } catch {
     return false;
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+async function loadStaticFallbackData() {
+  try {
+    const res = await fetch('/shjhsteach/data.json', { cache: 'no-cache' });
+    if (!res.ok) return false;
+    const cached = await res.json();
+    if (!cached || cached.status !== 'success') return false;
+    return applyCachedPayload(cached);
+  } catch {
+    return false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
   if (!FORCE_PUBLIC_VIEW) restoreAuthSession();
   const hasCache = loadFromLocalCache();
-  if (!hasCache) updateAuthUI();
+  if (!hasCache) {
+    updateAuthUI();
+    await loadStaticFallbackData();
+  }
   fetchBookmarks(false, true);
   setInterval(checkAuthExpiration, 5000);
 });
@@ -165,10 +194,10 @@ function applyThemeMode(val) {
 function selectPageTheme(mode) { document.getElementById('setBgTheme').value = mode; siteSettings.bgTheme = mode; applyThemeMode(mode); }
 
 function applySiteSettings() {
-  const title = siteSettings.siteTitle || document.title || '測試國中領域資源網';
+  const title = siteSettings.siteTitle || document.title || '';
   const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
-  const initialChar = (title || badge || '測').replace(/^@/, '').charAt(0).toUpperCase();
-  document.title = title;
+  const initialChar = (title || badge || '').replace(/^@/, '').charAt(0).toUpperCase();
+  if (title) document.title = title;
   applyThemeMode(siteSettings.bgTheme);
   document.getElementById('brandLogoText').textContent = title;
   document.getElementById('brandLogoDot').classList.toggle('hidden', !title);
@@ -179,7 +208,7 @@ function applySiteSettings() {
   const pubInit = document.getElementById('publicAvatarInitial'), pubImg = document.getElementById('publicAvatarImg');
   pubInit.textContent = initialChar;
   if (avatarUrl && /\.(png|jpe?g|gif|webp|svg)(\?.*)?$/i.test(avatarUrl)) {
-    pubImg.src = avatarUrl; pubImg.alt = `${title} 識別圖示`;
+    pubImg.src = avatarUrl; pubImg.alt = `${title || '網站'} 識別圖示`;
     pubImg.classList.remove('hidden'); pubInit.classList.add('hidden');
     pubImg.onerror = () => { pubImg.classList.add('hidden'); pubInit.classList.remove('hidden'); };
   } else { pubImg.classList.add('hidden'); pubInit.classList.remove('hidden'); }
@@ -211,9 +240,9 @@ function syncLivePreviewFromForm() {
 }
 
 function syncLivePreview() {
-  const title = siteSettings.siteTitle || document.title || '測試國中領域資源網';
+  const title = siteSettings.siteTitle || document.title || '';
   const badge = siteSettings.badgeText || '', bio = siteSettings.bioText || '', avatarUrl = siteSettings.avatarUrl || '';
-  const initialChar = (title || badge || '測').replace(/^@/, '').charAt(0).toUpperCase();
+  const initialChar = (title || badge || '').replace(/^@/, '').charAt(0).toUpperCase();
   document.getElementById('previewSiteTitle').textContent = title;
   document.getElementById('previewHandleText').textContent = badge;
   document.getElementById('previewBioText').textContent = bio;
@@ -226,11 +255,11 @@ function syncLivePreview() {
 
   const linksBox = document.getElementById('previewLinksContainer');
   const visibleCats = allCategories.filter(c => !c.hidden);
-  const showHeaders = visibleCats.length > 1 || visibleCats.some(c => c.isProtected);
+  const showHeaders = true;
   const blocks = [];
 
   visibleCats.forEach(catObj => {
-    const items = allBookmarks.filter(b => (b.category || '常用資源') === catObj.name && !b.hidden);
+    const items = allBookmarks.filter(b => b.category === catObj.name && !b.hidden);
     if (!catObj.isProtected && items.length === 0) return;
     const headerHtml = showHeaders ? `<div class="flex items-center justify-center mb-2.5"><span class="text-[11px] font-extrabold tracking-wider px-3 py-0.5 rounded-full bg-black/5 inline-flex items-center gap-1">${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[9px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(catObj.name)}</span></span></div>` : '';
     const bodyHtml = items.length > 0
@@ -434,11 +463,18 @@ async function fetchBookmarks(isManual = false, isSilentBackground = false) {
 
       const catMap = new Map();
       (result.categories || []).forEach(c => {
-        if (typeof c === 'string' && c) catMap.set(c, { name: c, hidden: false, isProtected: false, password: '' });
-        else if (c && c.name) catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+        if (typeof c === 'string' && c.trim()) {
+          const name = c.trim();
+          catMap.set(name, { name, hidden: false, isProtected: false, password: '' });
+        } else if (c && c.name) {
+          catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+        }
       });
-      if (!catMap.has('常用資源')) catMap.set('常用資源', { name: '常用資源', hidden: false, isProtected: false, password: '' });
-      allBookmarks.forEach(b => { if (b.category && !catMap.has(b.category)) catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' }); });
+      allBookmarks.forEach(b => {
+        if (b.category && !catMap.has(b.category)) {
+          catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' });
+        }
+      });
 
       allCategories = Array.from(catMap.values());
       if (currentCategory !== '全部' && !catMap.has(currentCategory)) currentCategory = '全部';
@@ -468,8 +504,14 @@ function populateQuickCategorySelect() {
   if (!sel) return;
   const prev = sel.value;
   sel.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('') + `<option value="__CUSTOM__">+ 自訂新分類...</option>`;
-  sel.value = (prev && prev !== '__CUSTOM__' && allCategories.some(c => c.name === prev)) ? prev : (allCategories[0]?.name || '常用資源');
-  sel.classList.remove('hidden'); wrap?.classList.add('hidden');
+  sel.value = (prev && prev !== '__CUSTOM__' && allCategories.some(c => c.name === prev)) ? prev : (getDefaultCategoryName() || '__CUSTOM__');
+  if (sel.value === '__CUSTOM__' && allCategories.length === 0) {
+    sel.classList.add('hidden');
+    wrap?.classList.remove('hidden');
+  } else {
+    sel.classList.remove('hidden');
+    wrap?.classList.add('hidden');
+  }
 }
 
 function handleQuickCategoryChange() {
@@ -484,7 +526,8 @@ async function handleQuickAddSubmit(e) {
   const titleInput = document.getElementById('quickAddTitle'), urlInput = document.getElementById('quickAddUrl'), catSel = document.getElementById('quickAddCategorySelect'), customCatInput = document.getElementById('quickAddCustomCatInput');
   const title = titleInput.value.trim(), rawUrl = urlInput.value.trim();
   if (!title || !rawUrl) return;
-  const chosenCat = (catSel.value === '__CUSTOM__' ? customCatInput.value.trim() : catSel.value.trim()) || (allCategories[0]?.name || '常用資源');
+  const chosenCat = (catSel.value === '__CUSTOM__' ? customCatInput.value.trim() : catSel.value.trim()) || getDefaultCategoryName();
+  if (!chosenCat) { alert('請先輸入或建立分類名稱！'); return; }
   const btn = document.getElementById('quickAddBtn'), orig = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span class="sr-only">新增中</span>';
 
@@ -506,8 +549,12 @@ async function handleQuickAddSubmit(e) {
 function renderAdminWorkspace() {
   const container = document.getElementById('adminCategoryGroups');
   if (!container) return;
+  if (allCategories.length === 0) {
+    container.innerHTML = `<div class="neo-category-block p-6 text-center text-xs font-bold text-[#52525b]">尚未建立任何分類，請點擊右上角「新增分類」開始建立。</div>`;
+    return;
+  }
   container.innerHTML = allCategories.map((catObj, catIndex) => {
-    const itemsInCat = allBookmarks.map((item, idx) => ({ item, idx })).filter(({ item }) => (item.category || '常用資源') === catObj.name);
+    const itemsInCat = allBookmarks.map((item, idx) => ({ item, idx })).filter(({ item }) => item.category === catObj.name);
     const dropAttr = `ondragover="handleCategoryDragOver(event)" ondragleave="handleCategoryDragLeave(event)" ondrop="handleDropToCategory(event, '${escapeHtml(catObj.name)}')"`;
     const safeCat = escapeHtml(catObj.name);
 
@@ -582,7 +629,7 @@ async function moveBookmarkStep(idx, dir) {
   const targetIdx = idx + dir;
   if (targetIdx < 0 || targetIdx >= allBookmarks.length) return;
   const moved = allBookmarks[idx], target = allBookmarks[targetIdx];
-  const newCat = target.category || '常用資源', changed = moved.category !== newCat;
+  const newCat = target.category || getDefaultCategoryName(), changed = moved.category !== newCat;
   moved.category = newCat; allBookmarks[idx] = target; allBookmarks[targetIdx] = moved;
   renderAdminWorkspace(); syncLivePreview();
   await syncBookmarkOrderToServer(moved.id, changed ? newCat : '');
@@ -608,12 +655,16 @@ async function deleteBookmarkByIdx(idx) {
   } catch { alert('刪除失敗。'); }
 }
 
-function populateCategorySelect(selected = '常用資源') {
+function populateCategorySelect(selected = '') {
   const sel = document.getElementById('categorySelect'), wrap = document.getElementById('customCategoryWrap'), inp = document.getElementById('inputCategory');
   if (!sel) return;
+  const target = selected || getDefaultCategoryName();
   sel.innerHTML = allCategories.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('') + `<option value="__CUSTOM__">+ 自訂新分類...</option>`;
-  if (allCategories.some(c => c.name === selected)) { sel.value = selected; sel.classList.remove('hidden'); wrap.classList.add('hidden'); inp.value = selected; }
-  else { sel.value = '__CUSTOM__'; sel.classList.add('hidden'); wrap.classList.remove('hidden'); inp.value = selected; }
+  if (target && allCategories.some(c => c.name === target)) {
+    sel.value = target; sel.classList.remove('hidden'); wrap.classList.add('hidden'); inp.value = target;
+  } else {
+    sel.value = '__CUSTOM__'; sel.classList.add('hidden'); wrap.classList.remove('hidden'); inp.value = target;
+  }
 }
 
 function handleCategorySelectChange() {
@@ -621,14 +672,14 @@ function handleCategorySelectChange() {
   if (sel.value === '__CUSTOM__') { sel.classList.add('hidden'); document.getElementById('customCategoryWrap').classList.remove('hidden'); const inp = document.getElementById('inputCategory'); inp.value = ''; inp.focus(); }
   else document.getElementById('inputCategory').value = sel.value;
 }
-function cancelCustomCategory() { populateCategorySelect(allCategories[0]?.name || '常用資源'); }
+function cancelCustomCategory() { populateCategorySelect(getDefaultCategoryName()); }
 
 function renderPublicCategories() {
   const container = document.getElementById('categoryBar');
   if (!isDataLoaded || !container) return;
-  const used = new Set(allBookmarks.filter(b => !b.hidden).map(b => (b.category || '常用資源').trim()));
+  const used = new Set(allBookmarks.filter(b => !b.hidden).map(b => (b.category || '').trim()).filter(Boolean));
   const visible = allCategories.filter(c => !c.hidden && (used.has(c.name) || c.isProtected));
-  if (visible.length <= 1) { currentCategory = '全部'; container.innerHTML = ''; return; }
+  if (visible.length === 0) { currentCategory = '全部'; container.innerHTML = ''; return; }
   if (currentCategory !== '全部' && !visible.some(c => c.name === currentCategory)) currentCategory = '全部';
 
   let html = `<button type="button" onclick="selectCategory('全部')" aria-pressed="${String(currentCategory === '全部')}" class="px-3.5 py-1 rounded-full text-xs font-extrabold border-[1.5px] whitespace-nowrap transition cursor-pointer ${currentCategory === '全部' ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">全部</button>`;
@@ -658,7 +709,7 @@ function renderPublicBookmarks() {
   targetCats.forEach(catObj => {
     if (catObj.hidden) return;
     const isLocked = catObj.isProtected && !unlockedCategories.has(catObj.name);
-    const items = filtered.filter(({ item }) => (item.category || '常用資源') === catObj.name);
+    const items = filtered.filter(({ item }) => item.category === catObj.name);
     if (!isLocked && items.length === 0) return;
     if (isLocked && kw && !catObj.name.toLowerCase().includes(kw)) return;
 
@@ -679,7 +730,7 @@ function renderPublicBookmarks() {
       }).join('');
     }
 
-    const showHeader = allCategories.filter(c => !c.hidden).length > 1 || isLocked;
+    const showHeader = true;
     const headerHtml = showHeader
       ? `<h2 class="flex items-center justify-center"><button type="button" onclick="toggleCategoryCollapse('${safeCat}')" aria-expanded="${String(!isCollapsed)}" class="text-xs font-extrabold tracking-wider px-4 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-[#18181b] inline-flex items-center gap-1.5 transition cursor-pointer"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-[10px]" aria-hidden="true"></i>${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[10px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${safeCat}</span></button></h2>`
       : `<h2 class="sr-only">${safeCat}</h2>`;
@@ -801,7 +852,7 @@ async function handleDrop(e, targetIdx) {
   e.preventDefault(); e.stopPropagation();
   const r = e.currentTarget.getBoundingClientRect(), after = e.clientY >= r.top + r.height / 2; handleDragEnd();
   if (draggedBookmarkIndex === null || draggedBookmarkIndex === targetIdx) return;
-  const targetCat = allBookmarks[targetIdx]?.category || '常用資源', [moved] = allBookmarks.splice(draggedBookmarkIndex, 1), changed = moved.category !== targetCat;
+  const targetCat = allBookmarks[targetIdx]?.category || getDefaultCategoryName(), [moved] = allBookmarks.splice(draggedBookmarkIndex, 1), changed = moved.category !== targetCat;
   moved.category = targetCat;
   let adj = targetIdx > draggedBookmarkIndex ? targetIdx - 1 : targetIdx; if (after) adj += 1;
   allBookmarks.splice(adj, 0, moved); draggedBookmarkIndex = null;
@@ -840,7 +891,7 @@ async function openBookmarkModal(mode, item = null, triggerEl = null) {
   if (mode === 'edit' && item) {
     document.getElementById('modalTitle').textContent = '編輯書籤'; document.getElementById('bookmarkId').value = item.id;
     document.getElementById('inputUrl').value = item.url || ''; document.getElementById('inputTitle').value = item.title;
-    populateCategorySelect(item.category || '常用資源'); document.getElementById('inputDesc').value = item.description; document.getElementById('inputAuthor').value = item.author; document.getElementById('inputBookmarkPassword').value = '';
+    populateCategorySelect(item.category || getDefaultCategoryName()); document.getElementById('inputDesc').value = item.description; document.getElementById('inputAuthor').value = item.author; document.getElementById('inputBookmarkPassword').value = '';
     openModalWithFocus('bookmarkModal', triggerEl, 'inputTitle');
     if (item.isProtected) {
       try {
@@ -858,7 +909,8 @@ async function handleBookmarkSubmit(e) {
   const btn = document.getElementById('submitBtn'), orig = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> 偵測與儲存中...';
   const sel = document.getElementById('categorySelect');
-  const catVal = (sel.value === '__CUSTOM__' ? document.getElementById('inputCategory').value.trim() : sel.value.trim()) || '常用資源';
+  const catVal = (sel.value === '__CUSTOM__' ? document.getElementById('inputCategory').value.trim() : sel.value.trim()) || getDefaultCategoryName();
+  if (!catVal) { alert('請先輸入或選擇分類！'); btn.disabled = false; btn.innerHTML = orig; return; }
   try {
     const resolvedUrl = await smartResolveUrl(document.getElementById('inputUrl').value.trim());
     document.getElementById('inputUrl').value = resolvedUrl;
