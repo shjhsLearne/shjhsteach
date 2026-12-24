@@ -69,7 +69,7 @@
             <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 text-xs" aria-hidden="true"></i>
             <input type="search" id="searchInput" oninput="renderPublicBookmarks()" placeholder="快速搜尋..." class="neo-input w-full pl-9 pr-4 py-2 text-sm font-medium">
           </div>
-          <div id="categoryBar" role="group" aria-label="分類篩選" class="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto no-scrollbar py-1"></div>
+          <div id="categoryBar" role="group" aria-label="分類篩選" class="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar py-1"></div>
         </div>
       </div>
 
@@ -243,6 +243,11 @@
           <input type="text" id="newCategoryInput" required placeholder="例如：教學資源" class="neo-input w-full px-4 py-2.5 text-sm font-bold">
         </div>
         <div>
+          <span class="block text-xs font-extrabold mb-2">標籤顏色</span>
+          <input type="hidden" id="newCategoryColorInput" value="#d0c3f1">
+          <div id="newCategoryColorPicker" class="grid grid-cols-5 gap-2.5 justify-items-center" role="radiogroup" aria-label="選擇新增分類標籤顏色"></div>
+        </div>
+        <div>
           <label for="newCategoryPasswordInput" class="block text-xs font-extrabold mb-1.5">分類瀏覽密碼（選填，留空則公開）</label>
           <input type="text" id="newCategoryPasswordInput" placeholder="1234" class="neo-input w-full px-4 py-2.5 text-sm font-medium">
         </div>
@@ -265,6 +270,11 @@
         <div>
           <label for="editCatNameInput" class="block text-xs font-extrabold mb-1.5">分類名稱 *</label>
           <input type="text" id="editCatNameInput" required class="neo-input w-full px-4 py-2.5 text-sm font-bold">
+        </div>
+        <div>
+          <span class="block text-xs font-extrabold mb-2">標籤顏色</span>
+          <input type="hidden" id="editCatColorInput" value="#d0c3f1">
+          <div id="editCategoryColorPicker" class="grid grid-cols-5 gap-2.5 justify-items-center" role="radiogroup" aria-label="選擇編輯分類標籤顏色"></div>
         </div>
         <div>
           <label for="editCatPasswordInput" class="block text-xs font-extrabold mb-1.5">分類瀏覽密碼（留空代表公開）</label>
