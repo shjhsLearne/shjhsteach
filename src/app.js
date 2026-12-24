@@ -289,7 +289,7 @@ function syncLivePreview() {
   visibleCats.forEach(catObj => {
     const items = allBookmarks.filter(b => b.category === catObj.name && !b.hidden);
     if (!catObj.isProtected && items.length === 0) return;
-    const headerHtml = showHeaders ? `<div class="flex items-center justify-center mb-2.5"><span class="text-[11px] font-extrabold tracking-wider px-3 py-0.5 rounded-full bg-black/5 inline-flex items-center gap-1">${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[9px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(catObj.name)}</span></span></div>` : '';
+    const headerHtml = showHeaders ? `<div class="flex items-center justify-center mb-3"><span class="text-xs sm:text-sm font-black tracking-wider min-w-[140px] px-6 py-1.5 rounded-full bg-[#d0c3f1] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-[#18181b] inline-flex items-center justify-center gap-1.5">${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[10px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(catObj.name)}</span></span></div>` : '';
     const bodyHtml = items.length > 0
       ? items.map(item => `<div class="neo-pill-btn w-full py-2.5 px-4 text-center text-sm font-extrabold truncate">${item.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs mr-1.5" aria-hidden="true"></i><span class="sr-only">需密碼：</span>' : ''}${escapeHtml(item.title)}</div>`).join('')
       : `<div class="text-center text-xs font-bold text-[#52525b] py-2.5">此分類尚無公開連結</div>`;
@@ -633,7 +633,7 @@ function renderAdminWorkspace() {
       <div ${dropAttr} role="region" aria-label="分類區塊：${safeCat}" class="category-drop-zone neo-category-block p-4 sm:p-5 space-y-3.5 transition ${catObj.hidden ? 'opacity-80' : ''}">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#18181b]/15">
           <div class="flex items-center gap-2 min-w-0">
-            <h3 class="px-3 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-xs sm:text-sm font-black text-[#18181b] inline-flex items-center gap-1.5 truncate">
+            <h3 class="min-w-[120px] px-5 py-1.5 rounded-full bg-[#d0c3f1] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-sm sm:text-base font-black text-[#18181b] inline-flex items-center justify-center gap-1.5 truncate">
               ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs shrink-0" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span class="truncate">${safeCat}</span>
             </h3>
             <span class="text-[11px] font-bold text-[#52525b] dark:text-zinc-300 shrink-0">${itemsInCat.length} 筆</span>
@@ -720,10 +720,10 @@ function renderPublicCategories() {
   if (visible.length === 0) { currentCategory = '全部'; container.innerHTML = ''; return; }
   if (currentCategory !== '全部' && !visible.some(c => c.name === currentCategory)) currentCategory = '全部';
 
-  let html = `<button type="button" onclick="selectCategory('全部')" aria-pressed="${String(currentCategory === '全部')}" class="px-3.5 py-1 rounded-full text-xs font-extrabold border-[1.5px] whitespace-nowrap transition cursor-pointer ${currentCategory === '全部' ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">全部</button>`;
+  let html = `<button type="button" onclick="selectCategory('全部')" aria-pressed="${String(currentCategory === '全部')}" class="min-w-[84px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer ${currentCategory === '全部' ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">全部</button>`;
   html += visible.map(c => {
     const active = c.name === currentCategory;
-    return `<button type="button" onclick="selectCategory('${escapeHtml(c.name)}')" aria-pressed="${String(active)}" class="px-3.5 py-1 rounded-full text-xs font-extrabold border-[1.5px] whitespace-nowrap transition cursor-pointer inline-flex items-center ${active ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">${c.isProtected ? '<i class="fa-solid fa-lock text-[10px] mr-1" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(c.name)}</span></button>`;
+    return `<button type="button" onclick="selectCategory('${escapeHtml(c.name)}')" aria-pressed="${String(active)}" class="min-w-[96px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${active ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">${c.isProtected ? '<i class="fa-solid fa-lock text-xs" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(c.name)}</span></button>`;
   }).join('');
   container.innerHTML = html;
 }
@@ -770,7 +770,7 @@ function renderPublicBookmarks() {
 
     const showHeader = true;
     const headerHtml = showHeader
-      ? `<h2 class="flex items-center justify-center"><button type="button" onclick="toggleCategoryCollapse('${safeCat}')" aria-expanded="${String(!isCollapsed)}" class="text-xs font-extrabold tracking-wider px-4 py-1 rounded-full bg-[#d0c3f1] border-[1.5px] border-[#18181b] text-[#18181b] inline-flex items-center gap-1.5 transition cursor-pointer"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-[10px]" aria-hidden="true"></i>${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[10px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${safeCat}</span></button></h2>`
+      ? `<h2 class="flex items-center justify-center"><button type="button" onclick="toggleCategoryCollapse('${safeCat}')" aria-expanded="${String(!isCollapsed)}" class="text-sm sm:text-base font-black tracking-wider min-w-[160px] px-7 py-2 rounded-full bg-[#d0c3f1] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-[#18181b] inline-flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-90"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-xs" aria-hidden="true"></i>${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${safeCat}</span></button></h2>`
       : `<h2 class="sr-only">${safeCat}</h2>`;
 
     sections.push(`<section aria-label="${safeCat}" class="neo-category-block p-4 space-y-3.5">${headerHtml}<div class="space-y-3.5 ${isCollapsed ? 'hidden' : ''}">${bodyHtml}</div></section>`);
