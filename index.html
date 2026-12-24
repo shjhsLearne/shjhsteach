@@ -69,7 +69,21 @@
             <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 text-xs" aria-hidden="true"></i>
             <input type="search" id="searchInput" oninput="renderPublicBookmarks()" placeholder="快速搜尋..." class="neo-input w-full pl-9 pr-4 py-2 text-sm font-medium">
           </div>
-          <div id="categoryBar" role="group" aria-label="分類篩選" class="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar py-1"></div>
+
+          <div id="categoryBarWrapper" class="relative flex items-center gap-1.5">
+            <button type="button" id="catScrollLeftBtn" onclick="scrollCategoryBar(-1)" aria-label="向左捲動分類"
+              class="hidden shrink-0 w-9 h-9 rounded-full bg-white text-[#18181b] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] items-center justify-center cursor-pointer hover:bg-[#d0c3f1]/40 disabled:opacity-30 disabled:cursor-not-allowed transition">
+              <i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
+            </button>
+
+            <div id="categoryBar" role="group" aria-label="分類篩選" onscroll="updateCategoryScrollButtons()"
+              class="flex-1 min-w-0 flex items-center justify-start sm:justify-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-1.5 px-1"></div>
+
+            <button type="button" id="catScrollRightBtn" onclick="scrollCategoryBar(1)" aria-label="向右捲動分類"
+              class="hidden shrink-0 w-9 h-9 rounded-full bg-white text-[#18181b] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] items-center justify-center cursor-pointer hover:bg-[#d0c3f1]/40 disabled:opacity-30 disabled:cursor-not-allowed transition">
+              <i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
       </div>
 
