@@ -48,6 +48,44 @@ function renderColorPicker(containerId, inputId, selectedHex) {
   }).join('');
 }
 
+function isDesktopPointer() {
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
+function updateCategoryScrollButtons() {
+  const bar = document.getElementById('categoryBar');
+  const leftBtn = document.getElementById('catScrollLeftBtn');
+  const rightBtn = document.getElementById('catScrollRightBtn');
+  if (!bar || !leftBtn || !rightBtn) return;
+
+  const isOverflowing = bar.scrollWidth > bar.clientWidth + 2;
+  const showBtns = isDesktopPointer() && isOverflowing;
+
+  leftBtn.classList.toggle('hidden', !showBtns);
+  leftBtn.classList.toggle('inline-flex', showBtns);
+  rightBtn.classList.toggle('hidden', !showBtns);
+  rightBtn.classList.toggle('inline-flex', showBtns);
+
+  if (showBtns) {
+    bar.classList.remove('sm:justify-center');
+    leftBtn.disabled = bar.scrollLeft <= 2;
+    rightBtn.disabled = bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 2;
+  } else {
+    bar.classList.toggle('sm:justify-center', !isOverflowing);
+  }
+}
+
+function scrollCategoryBar(dir) {
+  const bar = document.getElementById('categoryBar');
+  if (!bar) return;
+  const step = Math.max(180, Math.floor(bar.clientWidth * 0.7));
+  bar.scrollBy({ left: dir * step, behavior: 'smooth' });
+}
+
+window.addEventListener('resize', () => {
+  updateCategoryScrollButtons();
+});
+
 function sanitizeRecaptchaFrames() {
   document.querySelectorAll('iframe[title*="reCAPTCHA"], iframe[src*="recaptcha"]').forEach((iframe) => {
     const r = iframe.getAttribute('role');
@@ -756,7 +794,12 @@ function renderPublicCategories() {
   if (!isDataLoaded || !container) return;
   const used = new Set(allBookmarks.filter(b => !b.hidden).map(b => (b.category || '').trim()).filter(Boolean));
   const visible = allCategories.filter(c => !c.hidden && (used.has(c.name) || c.isProtected));
-  if (visible.length === 0) { currentCategory = '全部'; container.innerHTML = ''; return; }
+  if (visible.length === 0) {
+    currentCategory = '全部';
+    container.innerHTML = '';
+    requestAnimationFrame(updateCategoryScrollButtons);
+    return;
+  }
   if (currentCategory !== '全部' && !visible.some(c => c.name === currentCategory)) currentCategory = '全部';
 
   let html = `<button type="button" onclick="selectCategory('全部')" aria-pressed="${String(currentCategory === '全部')}" class="min-w-[84px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer ${currentCategory === '全部' ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:opacity-85'}">全部</button>`;
@@ -766,6 +809,7 @@ function renderPublicCategories() {
     return `<button type="button" ${bgStyle} onclick="selectCategory('${escapeHtml(c.name)}')" aria-pressed="${String(active)}" class="min-w-[96px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${active ? 'neo-primary' : 'text-[#18181b] hover:opacity-85'}">${c.isProtected ? '<i class="fa-solid fa-lock text-xs" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(c.name)}</span></button>`;
   }).join('');
   container.innerHTML = html;
+  requestAnimationFrame(updateCategoryScrollButtons);
 }
 
 function selectCategory(cat) { currentCategory = cat; if (cat !== '全部') collapsedCategories.delete(cat); renderPublicCategories(); renderPublicBookmarks(); }
