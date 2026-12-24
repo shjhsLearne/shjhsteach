@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>測試國中領域資源網</title>
+  <title></title>
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,7 +17,7 @@
   <header class="relative z-30 px-4 sm:px-8 py-4 flex items-center justify-between gap-3 max-w-6xl mx-auto">
     <a href="" onclick="reloadCurrentPage(event)" aria-label="重新載入首頁"
       class="text-lg sm:text-2xl font-black tracking-tight flex items-center min-w-0 truncate cursor-pointer hover:opacity-85 transition">
-      <span id="brandLogoText" class="truncate">測試國中領域資源網</span><span id="brandLogoDot" class="text-[#c93b26]" aria-hidden="true">.</span>
+      <span id="brandLogoText" class="truncate"></span><span id="brandLogoDot" class="hidden text-[#c93b26]" aria-hidden="true">.</span>
     </a>
 
     <nav aria-label="主要功能導覽" class="flex items-center gap-2 sm:gap-2.5 shrink-0">
@@ -56,10 +56,10 @@
     <div id="publicViewContainer" class="max-w-md mx-auto px-4 pt-4 pb-24">
       <div class="text-center mb-6">
         <div class="w-24 h-24 mx-auto rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] shadow-[4px_4px_0_#18181b] flex items-center justify-center overflow-hidden mb-3">
-          <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true">測</span>
+          <span id="publicAvatarInitial" class="text-3xl font-black text-[#18181b]" aria-hidden="true"></span>
           <img id="publicAvatarImg" src="" alt="網站識別圖示" class="hidden w-full h-full object-cover">
         </div>
-        <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]">測試國中領域資源網</h1>
+        <h1 id="publicSiteTitle" class="text-xl sm:text-2xl font-black tracking-tight min-h-[1.75rem]"></h1>
         <p id="publicHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
         <p id="publicBioText" class="text-sm font-medium whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
 
@@ -105,9 +105,7 @@
             <form onsubmit="handleQuickAddSubmit(event)" aria-label="快速新增書籤表單" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 mb-6">
               <div class="sm:col-span-3">
                 <label for="quickAddCategorySelect" class="sr-only">選擇分類</label>
-                <select id="quickAddCategorySelect" onchange="handleQuickCategoryChange()" class="neo-input w-full px-3.5 py-2.5 text-sm font-extrabold">
-                  <option value="常用資源">常用資源</option>
-                </select>
+                <select id="quickAddCategorySelect" onchange="handleQuickCategoryChange()" class="neo-input w-full px-3.5 py-2.5 text-sm font-extrabold"></select>
                 <div id="quickAddCustomCatWrap" class="hidden flex items-center gap-1">
                   <label for="quickAddCustomCatInput" class="sr-only">輸入新分類名稱</label>
                   <input type="text" id="quickAddCustomCatInput" placeholder="新分類名稱" class="neo-input w-full px-3 py-2.5 text-sm font-bold">
@@ -188,10 +186,10 @@
           <h2 id="heading-live-preview" class="text-xs font-extrabold tracking-wider mb-3">即時預覽</h2>
           <div class="phone-frame w-full max-w-[340px] min-h-[580px] max-h-[82vh] overflow-y-auto no-scrollbar px-5 py-8 flex flex-col items-center">
             <div class="w-20 h-20 rounded-full bg-[#d0c3f1] border-[2.5px] border-[#18181b] flex items-center justify-center overflow-hidden mb-3 shrink-0">
-              <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]" aria-hidden="true">測</span>
+              <span id="previewAvatarInitial" class="text-2xl font-black text-[#18181b]" aria-hidden="true"></span>
               <img id="previewAvatarImg" src="" alt="預覽頭像" class="hidden w-full h-full object-cover">
             </div>
-            <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug">測試國中領域資源網</h3>
+            <h3 id="previewSiteTitle" class="text-lg font-black text-center leading-snug min-h-[1.75rem]"></h3>
             <p id="previewHandleText" class="text-xs font-bold text-[#52525b] dark:text-zinc-300 mt-0.5 empty:hidden"></p>
             <p id="previewBioText" class="text-xs font-medium text-center whitespace-pre-line mt-2.5 leading-relaxed empty:hidden"></p>
             <div id="previewLinksContainer" class="w-full mt-6 space-y-4"></div>
@@ -366,10 +364,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="categorySelect" class="block text-xs font-extrabold mb-1.5">所屬分類</label>
-            <select id="categorySelect" onchange="handleCategorySelectChange()" class="neo-input w-full px-3.5 py-2.5 text-sm font-bold">
-              <option value="常用資源">常用資源</option>
-              <option value="__CUSTOM__">+ 自訂新分類...</option>
-            </select>
+            <select id="categorySelect" onchange="handleCategorySelectChange()" class="neo-input w-full px-3.5 py-2.5 text-sm font-bold"></select>
             <div id="customCategoryWrap" class="hidden flex items-center gap-1.5">
               <label for="inputCategory" class="sr-only">輸入新分類名稱</label>
               <input type="text" id="inputCategory" placeholder="新分類名稱" class="neo-input w-full px-3.5 py-2.5 text-sm font-bold">
