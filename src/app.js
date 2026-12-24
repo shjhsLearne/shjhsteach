@@ -2,6 +2,20 @@ const API_URL = "__GAS_API_URL_PLACEHOLDER__";
 const RECAPTCHA_SITE_KEY = "__RECAPTCHA_SITE_KEY_PLACEHOLDER__";
 const CACHE_KEY = "shjhs_bm_cache_v1";
 const POLL_INTERVAL_MS = 5000; // 靜默自動更新間隔（毫秒），15000 = 15 秒
+const DEFAULT_CATEGORY_COLOR = "#d0c3f1";
+const CATEGORY_COLORS = [
+  { name: "薰衣草紫", hex: "#d0c3f1" },
+  { name: "晴空藍", hex: "#bae6fd" },
+  { name: "薄荷綠", hex: "#bbf7d0" },
+  { name: "奶油黃", hex: "#fef08a" },
+  { name: "珊瑚粉", hex: "#fecdd3" },
+  { name: "蜜桃橘", hex: "#fed7aa" },
+  { name: "青草綠", hex: "#d9f99d" },
+  { name: "湖水青", hex: "#99f6e4" },
+  { name: "櫻花粉紫", hex: "#f5d0fe" },
+  { name: "暖霧灰", hex: "#e4e4e7" }
+];
+
 const SEARCH_PARAMS = new URLSearchParams(window.location.search);
 const FORCE_PUBLIC_VIEW = SEARCH_PARAMS.get('view') === 'public';
 const IS_PLATFORM_ROUTE = /\/platform\/?$/i.test(window.location.pathname) || /\/platform\/?$/i.test(window.location.hash) || SEARCH_PARAMS.has('platform');
@@ -10,6 +24,29 @@ let currentCategory = '全部', authUser = null, draggedBookmarkIndex = null;
 let collapsedCategories = new Set(), unlockedCategories = new Set();
 let errorToastTimer = null, isDataLoaded = false, isFetching = false, activeModalId = null, lastTriggerEl = null, platformPrompted = false, recaptchaWidgetId = null;
 let lastDataSignature = '';
+
+function normalizeColor(val) {
+  const c = String(val || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(c) ? c.toLowerCase() : DEFAULT_CATEGORY_COLOR;
+}
+
+function renderColorPicker(containerId, inputId, selectedHex) {
+  const container = document.getElementById(containerId);
+  const input = document.getElementById(inputId);
+  if (!container || !input) return;
+  const activeHex = normalizeColor(selectedHex);
+  input.value = activeHex;
+  container.innerHTML = CATEGORY_COLORS.map(c => {
+    const isSelected = c.hex.toLowerCase() === activeHex;
+    return `
+      <button type="button" role="radio" aria-checked="${String(isSelected)}" aria-label="${c.name} (${c.hex})" title="${c.name}"
+        onclick="renderColorPicker('${containerId}', '${inputId}', '${c.hex}')"
+        style="background-color:${c.hex};"
+        class="w-9 h-9 rounded-full border-2 border-[#18181b] flex items-center justify-center transition cursor-pointer ${isSelected ? 'ring-2 ring-offset-2 ring-[#18181b] scale-110' : 'hover:scale-105'}">
+        ${isSelected ? '<i class="fa-solid fa-check text-[#18181b] text-xs" aria-hidden="true"></i>' : ''}
+      </button>`;
+  }).join('');
+}
 
 function sanitizeRecaptchaFrames() {
   document.querySelectorAll('iframe[title*="reCAPTCHA"], iframe[src*="recaptcha"]').forEach((iframe) => {
@@ -78,14 +115,14 @@ function applyCachedPayload(cached) {
   (cached.categories || []).forEach(c => {
     if (typeof c === 'string' && c.trim()) {
       const name = c.trim();
-      catMap.set(name, { name, hidden: false, isProtected: false, password: '' });
+      catMap.set(name, { name, hidden: false, isProtected: false, password: '', color: DEFAULT_CATEGORY_COLOR });
     } else if (c && c.name) {
-      catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+      catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '', color: normalizeColor(c.color) });
     }
   });
   allBookmarks.forEach(b => {
     if (b.category && !catMap.has(b.category)) {
-      catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' });
+      catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '', color: DEFAULT_CATEGORY_COLOR });
     }
   });
   allCategories = Array.from(catMap.values());
@@ -289,7 +326,8 @@ function syncLivePreview() {
   visibleCats.forEach(catObj => {
     const items = allBookmarks.filter(b => b.category === catObj.name && !b.hidden);
     if (!catObj.isProtected && items.length === 0) return;
-    const headerHtml = showHeaders ? `<div class="flex items-center justify-center mb-3"><span class="text-xs sm:text-sm font-black tracking-wider min-w-[140px] px-6 py-1.5 rounded-full bg-[#d0c3f1] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-[#18181b] inline-flex items-center justify-center gap-1.5">${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[10px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(catObj.name)}</span></span></div>` : '';
+    const catColor = normalizeColor(catObj.color);
+    const headerHtml = showHeaders ? `<div class="flex items-center justify-center mb-3"><span style="background-color:${catColor};" class="text-xs sm:text-sm font-black tracking-wider min-w-[140px] px-6 py-1.5 rounded-full border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-[#18181b] inline-flex items-center justify-center gap-1.5">${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-[10px]" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(catObj.name)}</span></span></div>` : '';
     const bodyHtml = items.length > 0
       ? items.map(item => `<div class="neo-pill-btn w-full py-2.5 px-4 text-center text-sm font-extrabold truncate">${item.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs mr-1.5" aria-hidden="true"></i><span class="sr-only">需密碼：</span>' : ''}${escapeHtml(item.title)}</div>`).join('')
       : `<div class="text-center text-xs font-bold text-[#52525b] py-2.5">此分類尚無公開連結</div>`;
@@ -501,14 +539,14 @@ async function fetchBookmarks(isManual = false, isSilentBackground = false) {
       (result.categories || []).forEach(c => {
         if (typeof c === 'string' && c.trim()) {
           const name = c.trim();
-          catMap.set(name, { name, hidden: false, isProtected: false, password: '' });
+          catMap.set(name, { name, hidden: false, isProtected: false, password: '', color: DEFAULT_CATEGORY_COLOR });
         } else if (c && c.name) {
-          catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '' });
+          catMap.set(c.name, { name: c.name, hidden: c.hidden === true, isProtected: c.isProtected === true, password: c.password || '', color: normalizeColor(c.color) });
         }
       });
       allBookmarks.forEach(b => {
         if (b.category && !catMap.has(b.category)) {
-          catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '' });
+          catMap.set(b.category, { name: b.category, hidden: false, isProtected: false, password: '', color: DEFAULT_CATEGORY_COLOR });
         }
       });
 
@@ -594,6 +632,7 @@ function renderAdminWorkspace() {
     const itemsInCat = allBookmarks.map((item, idx) => ({ item, idx })).filter(({ item }) => item.category === catObj.name);
     const dropAttr = `ondragover="handleCategoryDragOver(event)" ondragleave="handleCategoryDragLeave(event)" ondrop="handleDropToCategory(event, '${escapeHtml(catObj.name)}')"`;
     const safeCat = escapeHtml(catObj.name);
+    const catColor = normalizeColor(catObj.color);
 
     const itemsHtml = itemsInCat.length > 0 ? itemsInCat.map(({ item, idx }) => {
       const safeTitle = escapeHtml(item.title);
@@ -633,7 +672,7 @@ function renderAdminWorkspace() {
       <div ${dropAttr} role="region" aria-label="分類區塊：${safeCat}" class="category-drop-zone neo-category-block p-4 sm:p-5 space-y-3.5 transition ${catObj.hidden ? 'opacity-80' : ''}">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#18181b]/15">
           <div class="flex items-center gap-2 min-w-0">
-            <h3 class="min-w-[120px] px-5 py-1.5 rounded-full bg-[#d0c3f1] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-sm sm:text-base font-black text-[#18181b] inline-flex items-center justify-center gap-1.5 truncate">
+            <h3 style="background-color:${catColor};" class="min-w-[120px] px-5 py-1.5 rounded-full border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-sm sm:text-base font-black text-[#18181b] inline-flex items-center justify-center gap-1.5 truncate">
               ${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs shrink-0" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span class="truncate">${safeCat}</span>
             </h3>
             <span class="text-[11px] font-bold text-[#52525b] dark:text-zinc-300 shrink-0">${itemsInCat.length} 筆</span>
@@ -641,7 +680,7 @@ function renderAdminWorkspace() {
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="moveCategoryOrder(${catIndex}, -1)" ${catIndex === 0 ? 'disabled' : ''} aria-label="將分類「${safeCat}」向上移動" class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-35 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
             <button type="button" onclick="moveCategoryOrder(${catIndex}, 1)" ${catIndex === allCategories.length - 1 ? 'disabled' : ''} aria-label="將分類「${safeCat}」向下移動" class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] disabled:opacity-35 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
-            <button type="button" onclick="openEditCategoryModal(${catIndex}, this)" aria-label="編輯分類「${safeCat}」的名稱與密碼" class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+            <button type="button" onclick="openEditCategoryModal(${catIndex}, this)" aria-label="編輯分類「${safeCat}」的名稱、顏色與密碼" class="w-7 h-7 rounded-full border border-[#18181b] bg-white text-[#18181b] hover:bg-sky-100 text-xs flex items-center justify-center cursor-pointer"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
             <button type="button" role="switch" aria-checked="${String(!catObj.hidden)}" onclick="toggleCategoryVisibility(${catIndex})" aria-label="切換分類「${safeCat}」的公開狀態，目前為${catObj.hidden ? '已隱藏' : '公開中'}" class="w-11 h-6 rounded-full border-[1.5px] border-[#18181b] p-0.5 transition cursor-pointer flex items-center ${catObj.hidden ? 'bg-zinc-300 justify-start' : 'bg-[#c93b26] justify-end'}"><span class="w-4 h-4 rounded-full bg-white border border-[#18181b] block" aria-hidden="true"></span></button>
           </div>
         </div>
@@ -720,10 +759,11 @@ function renderPublicCategories() {
   if (visible.length === 0) { currentCategory = '全部'; container.innerHTML = ''; return; }
   if (currentCategory !== '全部' && !visible.some(c => c.name === currentCategory)) currentCategory = '全部';
 
-  let html = `<button type="button" onclick="selectCategory('全部')" aria-pressed="${String(currentCategory === '全部')}" class="min-w-[84px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer ${currentCategory === '全部' ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">全部</button>`;
+  let html = `<button type="button" onclick="selectCategory('全部')" aria-pressed="${String(currentCategory === '全部')}" class="min-w-[84px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer ${currentCategory === '全部' ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:opacity-85'}">全部</button>`;
   html += visible.map(c => {
     const active = c.name === currentCategory;
-    return `<button type="button" onclick="selectCategory('${escapeHtml(c.name)}')" aria-pressed="${String(active)}" class="min-w-[96px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${active ? 'neo-primary border-[#18181b]' : 'bg-white text-[#18181b] border-[#18181b] hover:bg-[#d0c3f1]/40'}">${c.isProtected ? '<i class="fa-solid fa-lock text-xs" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(c.name)}</span></button>`;
+    const bgStyle = active ? '' : `style="background-color:${normalizeColor(c.color)};"`;
+    return `<button type="button" ${bgStyle} onclick="selectCategory('${escapeHtml(c.name)}')" aria-pressed="${String(active)}" class="min-w-[96px] px-5 py-2 rounded-full text-sm sm:text-base font-black border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] whitespace-nowrap transition cursor-pointer inline-flex items-center justify-center gap-1.5 ${active ? 'neo-primary' : 'text-[#18181b] hover:opacity-85'}">${c.isProtected ? '<i class="fa-solid fa-lock text-xs" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${escapeHtml(c.name)}</span></button>`;
   }).join('');
   container.innerHTML = html;
 }
@@ -753,6 +793,7 @@ function renderPublicBookmarks() {
 
     const isCollapsed = !kw && collapsedCategories.has(catObj.name);
     const safeCat = escapeHtml(catObj.name);
+    const catColor = normalizeColor(catObj.color);
     let bodyHtml = '';
 
     if (isLocked) {
@@ -770,7 +811,7 @@ function renderPublicBookmarks() {
 
     const showHeader = true;
     const headerHtml = showHeader
-      ? `<h2 class="flex items-center justify-center"><button type="button" onclick="toggleCategoryCollapse('${safeCat}')" aria-expanded="${String(!isCollapsed)}" class="text-sm sm:text-base font-black tracking-wider min-w-[160px] px-7 py-2 rounded-full bg-[#d0c3f1] border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-[#18181b] inline-flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-90"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-xs" aria-hidden="true"></i>${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${safeCat}</span></button></h2>`
+      ? `<h2 class="flex items-center justify-center"><button type="button" onclick="toggleCategoryCollapse('${safeCat}')" aria-expanded="${String(!isCollapsed)}" style="background-color:${catColor};" class="text-sm sm:text-base font-black tracking-wider min-w-[160px] px-7 py-2 rounded-full border-2 border-[#18181b] shadow-[2px_2px_0_#18181b] text-[#18181b] inline-flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-90"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'} text-xs" aria-hidden="true"></i>${catObj.isProtected ? '<i class="fa-solid fa-lock text-[#c93b26] text-xs" aria-hidden="true"></i><span class="sr-only">已加密分類：</span>' : ''}<span>${safeCat}</span></button></h2>`
       : `<h2 class="sr-only">${safeCat}</h2>`;
 
     sections.push(`<section aria-label="${safeCat}" class="neo-category-block p-4 space-y-3.5">${headerHtml}<div class="space-y-3.5 ${isCollapsed ? 'hidden' : ''}">${bodyHtml}</div></section>`);
@@ -796,22 +837,26 @@ async function moveCategoryOrder(idx, dir) {
 
 function openCategoryModal(triggerEl = null) {
   if (!authUser) { openLoginModal(triggerEl); return; }
-  document.getElementById('newCategoryInput').value = ''; document.getElementById('newCategoryPasswordInput').value = '';
+  document.getElementById('newCategoryInput').value = '';
+  document.getElementById('newCategoryPasswordInput').value = '';
+  renderColorPicker('newCategoryColorPicker', 'newCategoryColorInput', DEFAULT_CATEGORY_COLOR);
   openModalWithFocus('categoryModal', triggerEl, 'newCategoryInput');
 }
 
 async function handleAddCategorySubmit(e) {
   e.preventDefault();
   if (!authUser) return;
-  const newCat = document.getElementById('newCategoryInput').value.trim(), newCatPass = document.getElementById('newCategoryPasswordInput').value.trim();
+  const newCat = document.getElementById('newCategoryInput').value.trim();
+  const newCatPass = document.getElementById('newCategoryPasswordInput').value.trim();
+  const newCatColor = normalizeColor(document.getElementById('newCategoryColorInput').value);
   if (!newCat) return;
   const btn = document.getElementById('addCatSubmitBtn'); btn.disabled = true; btn.textContent = '建立中...';
   try {
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'addCategory', category: newCat, categoryPassword: newCatPass, username: authUser.username, password: authUser.password }) });
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'addCategory', category: newCat, categoryPassword: newCatPass, color: newCatColor, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
     if (result.status === 'success') {
       clearLocalCache();
-      if (!allCategories.some(c => c.name === newCat)) allCategories.push({ name: newCat, hidden: false, isProtected: newCatPass.length > 0, password: newCatPass });
+      if (!allCategories.some(c => c.name === newCat)) allCategories.push({ name: newCat, hidden: false, isProtected: newCatPass.length > 0, password: newCatPass, color: newCatColor });
       populateCategorySelect(); populateQuickCategorySelect(); renderAdminWorkspace(); syncLivePreview(); closeModalById('categoryModal');
     } else alert(result.message);
   } catch { alert('新增分類失敗。'); } finally { btn.disabled = false; btn.textContent = '建立分類'; }
@@ -822,6 +867,7 @@ function openEditCategoryModal(idx, triggerEl = null) {
   document.getElementById('editCatIndex').value = idx;
   document.getElementById('editCatNameInput').value = allCategories[idx].name;
   document.getElementById('editCatPasswordInput').value = allCategories[idx].password || '';
+  renderColorPicker('editCategoryColorPicker', 'editCatColorInput', allCategories[idx].color || DEFAULT_CATEGORY_COLOR);
   openModalWithFocus('editCategoryModal', triggerEl, 'editCatNameInput');
 }
 
@@ -830,15 +876,18 @@ async function handleEditCategorySubmit(e) {
   if (!authUser) return;
   const idx = parseInt(document.getElementById('editCatIndex').value, 10), catObj = allCategories[idx];
   if (!catObj) return;
-  const oldName = catObj.name, nextName = document.getElementById('editCatNameInput').value.trim(), nextPass = document.getElementById('editCatPasswordInput').value.trim();
+  const oldName = catObj.name;
+  const nextName = document.getElementById('editCatNameInput').value.trim();
+  const nextPass = document.getElementById('editCatPasswordInput').value.trim();
+  const nextColor = normalizeColor(document.getElementById('editCatColorInput').value);
   if (!nextName) return;
   const btn = document.getElementById('saveEditCatBtn'); btn.disabled = true; btn.textContent = '儲存中...';
   try {
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'editCategory', oldCategory: oldName, newCategory: nextName, hidden: catObj.hidden, categoryPassword: nextPass, username: authUser.username, password: authUser.password }) });
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'editCategory', oldCategory: oldName, newCategory: nextName, hidden: catObj.hidden, categoryPassword: nextPass, color: nextColor, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
     if (result.status === 'success') {
       clearLocalCache();
-      catObj.name = nextName; catObj.password = nextPass; catObj.isProtected = nextPass.length > 0;
+      catObj.name = nextName; catObj.password = nextPass; catObj.isProtected = nextPass.length > 0; catObj.color = nextColor;
       if (oldName !== nextName) allBookmarks.forEach(b => { if (b.category === oldName) b.category = nextName; });
       populateCategorySelect(); populateQuickCategorySelect(); renderAdminWorkspace(); syncLivePreview(); closeModalById('editCategoryModal');
     } else alert(result.message);
@@ -850,7 +899,7 @@ async function toggleCategoryVisibility(idx) {
   const catObj = allCategories[idx], nextHidden = !catObj.hidden;
   catObj.hidden = nextHidden; renderAdminWorkspace(); syncLivePreview();
   try {
-    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'updateCategorySettings', category: catObj.name, hidden: nextHidden, categoryPassword: catObj.password || '', username: authUser.username, password: authUser.password }) });
+    const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'updateCategorySettings', category: catObj.name, hidden: nextHidden, categoryPassword: catObj.password || '', color: catObj.color || DEFAULT_CATEGORY_COLOR, username: authUser.username, password: authUser.password }) });
     const result = await res.json();
     if (result.status === 'success') clearLocalCache();
     else { catObj.hidden = !nextHidden; renderAdminWorkspace(); syncLivePreview(); alert(result.message); }
